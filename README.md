@@ -139,6 +139,8 @@ so the desktop keeps its own scale.
 stow -t "$HOME" wsl
 ```
 
+`.claude/rules/tidsbanken-mirror.md` tells Claude Code about `~/tidsbanken-mirror`, the read-only copy of every Tidsbanken repository for searching code across repositories. It is a user-level rule, so it loads in every project next to the shared `CLAUDE.md`. Create `~/.claude` before stowing, as for the Claude Code package below.
+
 ### Claude Code (all machines)
 
 ```bash
