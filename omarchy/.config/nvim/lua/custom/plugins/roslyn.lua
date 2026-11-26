@@ -8,8 +8,24 @@
 -- Keymaps, completion and format on save come from the shared LSP setup in
 -- lsp.lua and conform. Formatting follows each repository's .editorconfig.
 -- `:Roslyn target` switches solution when a repository has more than one.
+--
+-- Tests: each test gets "Run Test" and "Debug Test" lenses; `grx` (Neovim's
+-- default) runs the lens on the cursor line. Debugging uses the coreclr
+-- adapter from debug.lua.
 return {
 	"seblyng/roslyn.nvim",
 	ft = "cs",
-	opts = {},
+	config = function()
+		vim.lsp.config("roslyn", {
+			settings = {
+				["csharp|code_lens"] = {
+					dotnet_enable_tests_code_lens = true,
+				},
+			},
+			on_attach = function(_, bufnr)
+				vim.lsp.codelens.enable(true, { bufnr = bufnr })
+			end,
+		})
+		require("roslyn").setup({})
+	end,
 }
