@@ -17,11 +17,24 @@ return {
 			local dapui = require("dapui")
 
 			dapui.setup()
-			require("mason-nvim-dap").setup({
+			local mason_dap = require("mason-nvim-dap")
+			mason_dap.setup({
 				automatic_installation = true,
-				-- An empty table sets up every installed adapter with mason-nvim-dap's defaults.
-				handlers = {},
-				ensure_installed = { "delve" },
+				handlers = {
+					-- Every installed adapter gets mason-nvim-dap's defaults...
+					mason_dap.default_setup,
+					-- ...except .NET (netcoredbg), whose default launch makes you pick
+					-- among every DLL in bin/Debug and skips the build.
+					coreclr = function(config)
+						local dotnet = require("custom.dotnet_debug")
+						config.adapters = vim.tbl_extend("force", config.adapters, {
+							enrich_config = dotnet.enrich_config,
+						})
+						config.configurations = dotnet.configurations
+						mason_dap.default_setup(config)
+					end,
+				},
+				ensure_installed = { "delve", "coreclr" },
 			})
 
 			vim.keymap.set("n", "<leader>dD", dap.disconnect, { desc = "Disconnect" })
