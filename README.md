@@ -141,6 +141,29 @@ stow -t "$HOME" wsl
 
 `.claude/rules/tidsbanken-mirror.md` tells Claude Code about `~/tidsbanken-mirror`, the read-only copy of every Tidsbanken repository for searching code across repositories. It is a user-level rule, so it loads in every project next to the shared `CLAUDE.md`. Create `~/.claude` before stowing, as for the Claude Code package below.
 
+#### .NET
+
+Tidsbanken projects target .NET 8 and .NET 10; Ubuntu ships both SDKs, so apt keeps them updated:
+
+```bash
+sudo apt install dotnet-sdk-8.0 dotnet-sdk-10.0
+```
+
+The internal packages (`Tidsbanken.Core.Api` and others) come from GitHub Packages. Restore needs a token with `read:packages`, stored in the user-level `~/.nuget/NuGet/NuGet.Config`, outside the dotfiles:
+
+```bash
+gh auth refresh -s read:packages
+dotnet nuget add source https://nuget.pkg.github.com/Tidsbanken/index.json \
+  -n Tidsbanken -u "$(gh api user -q .login)" -p "$(gh auth token)" --store-password-in-clear-text
+```
+
+Neovim uses roslyn.nvim for C#. Mason's copy of the server is too old for the plugin, so install it as a .NET tool from Microsoft's feed (`.zshrc` puts `~/.dotnet/tools` on PATH). Run the same command with `update` instead of `install` to upgrade it:
+
+```bash
+dotnet tool install -g roslyn-language-server --prerelease \
+  --source https://pkgs.dev.azure.com/azure-public/vside/_packaging/vs-impl/nuget/v3/index.json
+```
+
 ### Claude Code (all machines)
 
 ```bash

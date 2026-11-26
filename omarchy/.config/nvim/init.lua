@@ -823,6 +823,7 @@ require("lazy").setup({
 			local parsers = {
 				"bash",
 				"c",
+				"c_sharp",
 				"diff",
 				"go",
 				"html",

@@ -115,6 +115,10 @@ export EDITOR=vim
 export VISUAL=vim
 export PATH="$HOME/go/bin:$PATH"
 
+# .NET: global tools such as dotnet-ef and roslyn-language-server live here.
+export PATH="$HOME/.dotnet/tools:$PATH"
+export DOTNET_CLI_TELEMETRY_OPTOUT=1
+
 fastfetch
 
 export NVM_DIR="$HOME/.nvm"
