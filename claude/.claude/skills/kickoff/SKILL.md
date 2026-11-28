@@ -49,7 +49,7 @@ After the spike, ask what the best moment was and what annoyed the user most, an
 Once the direction holds, write what a later session needs and nothing more.
 
 - **`AGENTS.md`**, with `CLAUDE.md` containing only `@AGENTS.md`. It holds what is true of this project alone: a pointer to the why, the stack, the domain's rules, the command that runs the checks, and how an agent can see the result of its work.
-- **One command for the checks:** format, lint and tests.
+- **One command for the checks:** format, lint and tests. Keep it fast; slow measurements get their own command.
 - **A way to see the result:** a screenshot command, a log of what the user did, a recorded sample. Build it early; it pays for itself on the next change.
 - **A domain dictionary** when the project has terms of its own. Use each term unchanged in code, interface and docs.
 - **The repository and its name**, when the user is ready. Ask before creating anything outside the machine.
