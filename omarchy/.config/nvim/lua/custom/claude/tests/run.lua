@@ -53,6 +53,10 @@ local function agents_popup()
 	end
 	return ""
 end
+-- Resuming runs Claude in the current directory, so the command changes to the session's first.
+local function resume_command(id)
+	return "Resume in a terminal:\ncd " .. vim.fn.shellescape(vim.fn.getcwd()) .. " && claude --resume " .. id
+end
 local function prompt(value)
 	vim.api.nvim_buf_set_lines(buffer("prompt"), 0, -1, false, { value })
 end
@@ -215,7 +219,8 @@ local function run()
 	assert(count == 1, "Finished block duplicated the streamed text")
 	assert(has_history("• Read calc.py · done"), "Tool path should be relative to the project")
 	assert(not has_history("DO NOT SHOW"), "Subagent text leaked into the history")
-	assert(has_history("Session: fake-session"))
+	-- The CLI's /resume list hides sessions started by Neovim, so the history shows the command.
+	assert(has_history(resume_command("fake-session")), "Missing the command to resume in a terminal")
 	assert(has_title("Opus 5.5 · default effort · Auto · Done"))
 	assert(has_title("ctx 3%") and has_title("5h 12%"), "Missing context or usage-limit display")
 	assert(vim.tbl_contains(notifications, "Claude: request not supported: hook_callback"))
@@ -421,7 +426,7 @@ local function run()
 		assert(not has_history(hidden), "Should be hidden in resumed history: " .. hidden)
 	end
 	assert(has_title("Opus 5.5 · high · Auto · Ready") and has_title("ctx 50k"))
-	assert(has_history("Session: resumed-session"))
+	assert(has_history(resume_command("resumed-session")))
 	assert(text("prompt") == "", "Resumed chat took another chat's draft")
 	prompt("Draft for the resumed chat")
 	claude.resume("other-session")

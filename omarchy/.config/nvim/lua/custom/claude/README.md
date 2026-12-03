@@ -166,9 +166,15 @@ a rewind, slash-command echoes, and "while you were away" recaps are left out.
 
 Resuming is refused, leaving the current chat untouched, when the session is not
 found, its directory no longer exists, or another live Claude process (the CLI in
-a terminal, for example) has it open. Finish there first; to continue a Neovim
-chat in the CLI, use `claude --resume <id>` with the session ID shown at the top
-of the history.
+a terminal, for example) has it open. Finish there first.
+
+To continue a Neovim chat in the CLI, yank the command under `Resume in a
+terminal:` at the top of the history (`cd <directory> && claude --resume <id>`)
+and run it.
+The CLI's `/resume` list does not show these chats: Claude Code records sessions
+started with `claude -p` as `sdk-cli` and hides them there (2.1.335), with no
+setting to show them. `claude --resume` runs in the current directory, hence the
+`cd`.
 
 Unsent drafts are kept per conversation on disk, in
 `~/.local/state/nvim/claude-drafts/`, so they survive restarting Neovim. A draft is

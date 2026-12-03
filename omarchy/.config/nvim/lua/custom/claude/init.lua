@@ -180,7 +180,12 @@ local function render()
 	end
 	local lines = { "# Claude", "", "Directory: " .. (state.cwd or vim.fn.getcwd()) }
 	if state.session_id then
-		table.insert(lines, "Session: " .. state.session_id)
+		-- The CLI's /resume list hides sessions started with `claude -p`, so the history gives the
+		-- command, on a line of its own to yank. Resuming runs Claude in the current directory,
+		-- hence the cd.
+		local cwd = vim.fn.shellescape(state.cwd or vim.fn.getcwd())
+		table.insert(lines, "Resume in a terminal:")
+		table.insert(lines, "cd " .. cwd .. " && claude --resume " .. state.session_id)
 	end
 	local function add_text(text)
 		vim.list_extend(lines, vim.split(text, "\n", { plain = true }))
