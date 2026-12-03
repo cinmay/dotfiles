@@ -219,6 +219,28 @@ for line in sys.stdin:
         text("msg-cancelled", "Answered on the phone")
         time.sleep(0.5)  # The turn is still running when the request is withdrawn.
         result()
+    elif scenario == "agents":
+        # A background subagent outlives the turn that started it (recorded with 2.1.335).
+        task = {"task_id": "agent-1", "task_type": "local_agent", "subagent_type": "general-purpose",
+                "description": "Count files"}
+        shell = {"task_id": "shell-1", "task_type": "local_bash", "description": "npm test"}
+        tool("toolu_agent", "Agent", {"description": "Count files", "subagent_type": "general-purpose"})
+        send({"type": "system", "subtype": "background_tasks_changed", "tasks": [task, shell], "session_id": session})
+        send({"type": "system", "subtype": "task_started", "task_id": "agent-1", "tool_use_id": "toolu_agent",
+              "description": "Count files", "is_backgrounded": True, "session_id": session})
+        tool_result("toolu_agent")
+        send({"type": "system", "subtype": "task_progress", "task_id": "agent-1", "tool_use_id": "toolu_agent",
+              "description": "Running Count regular files", "last_tool_name": "Bash", "session_id": session})
+        text("msg-launched", "The agent is still running.")
+        result()
+        time.sleep(1)  # Long enough for Neovim to show, hide, and show the popup again.
+        send({"type": "system", "subtype": "task_notification", "task_id": "agent-1", "status": "completed",
+              "description": "Count files", "session_id": session})
+        send({"type": "system", "subtype": "background_tasks_changed", "tasks": [shell], "session_id": session})
+        # Claude Code starts a turn of its own to read the report, without a replayed prompt.
+        system_init()
+        text("msg-report", "There are 2 files.")
+        result()
     elif scenario == "error":
         result("success", True, value="API Error: overloaded")
     elif scenario != "wait":

@@ -14,7 +14,7 @@ is deliberately the same, the protocol handling is Claude's own.
 - Claude Code installed and signed in (`claude` works in a terminal).
 - Neovim with `vim.system` (0.10+).
 - Tested with Claude Code **2.1.283** and Neovim **0.12.5**; commands and `@`
-  mentions with **2.1.287**.
+  mentions with **2.1.287**; the subagent popup with **2.1.335**.
 - render-markdown.nvim (`custom/plugins/render-markdown.lua`) renders the
   history; without it the history is plain Markdown.
 
@@ -56,6 +56,13 @@ subagent messages are hidden. The history is rendered Markdown (headings,
 lists, code blocks, tables) in every mode, including while you type a prompt;
 the line under the cursor shows its raw Markdown so you can yank it. The prompt
 stays plain text.
+
+While subagents run, a **Subagents** popup in the history's top-right corner
+lists each one with its latest step (`Count files · Running ls`). Claude Code
+runs subagents in the background, so the turn can end, and the winbar say
+`Done`, while they still work; when one finishes, Claude continues on its own.
+The popup closes when the last subagent finishes and shows only while the chat
+is on screen. Background shell commands are not listed.
 
 The winbar shows the model Claude reports, the effort, the permission mode, the
 status, the elapsed time of the latest turn, how full the context window is
@@ -207,7 +214,7 @@ NVIM_LOG_FILE=/tmp/claude-nvim-test.log nvim --headless -u NONE -i NONE \
 
 The fake CLI (`tests/fake_claude.py`) never runs a model or touches your Claude
 sessions. Its messages follow recordings of the real protocol. It exercises
-fragmented Unicode streaming, tool lines, subagent filtering, notices and model
+fragmented Unicode streaming, tool lines, subagent filtering, the subagent popup, notices and model
 changes, the settings menu, Remote Control (remote prompts and requests answered
 on the phone), slash commands (hidden commands, aliases, arguments, cancelling,
 refusal during a turn), file mentions (cursor position, quoting, multi-select,

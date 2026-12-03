@@ -44,6 +44,15 @@ end
 local function has_history(value)
 	return text("history"):find(value, 1, true) ~= nil
 end
+-- The text of the subagent popup, or "" when none is open.
+local function agents_popup()
+	for _, win in ipairs(vim.api.nvim_list_wins()) do
+		if vim.api.nvim_win_get_config(win).relative ~= "" then
+			return lines_of(vim.api.nvim_win_get_buf(win))
+		end
+	end
+	return ""
+end
 local function prompt(value)
 	vim.api.nvim_buf_set_lines(buffer("prompt"), 0, -1, false, { value })
 end
@@ -210,6 +219,23 @@ local function run()
 	assert(has_title("Opus 5.5 · default effort · Auto · Done"))
 	assert(has_title("ctx 3%") and has_title("5h 12%"), "Missing context or usage-limit display")
 	assert(vim.tbl_contains(notifications, "Claude: request not supported: hook_callback"))
+
+	-- Background subagents are listed in a popup over the history until they finish, even after the turn.
+	send("agents")
+	wait(function()
+		return agents_popup():find("Count files · Running Count regular files", 1, true)
+	end, "subagent popup")
+	assert(not agents_popup():find("npm test", 1, true), "Background shells are not subagents")
+	wait_title("Done")
+	assert(agents_popup() ~= "", "Popup closed when the turn ended")
+	vim.cmd.quit()
+	assert(agents_popup() == "", "Popup stayed after leaving the chat")
+	claude.open()
+	assert(agents_popup():find("Count files", 1, true), "Popup missing after reopening the chat")
+	wait(function()
+		return has_history("There are 2 files.") and agents_popup() == ""
+	end, "popup closes when the subagent finishes")
+	done()
 
 	send("notice")
 	done()
@@ -569,7 +595,7 @@ local function run()
 	claude.interrupt()
 	wait_title("Interrupted")
 	print(
-		"PASS: layout/:q, streaming, tools, notices, settings menu, questions, plans, permissions, hidden requests,"
+		"PASS: layout/:q, streaming, tools, subagent popup, notices, settings menu, questions, plans, permissions, hidden requests,"
 			.. " interrupt, errors, reconnect, resume, drafts, Telescope, Harpoon, Remote Control, commands, file mentions"
 	)
 end
