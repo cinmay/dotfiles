@@ -159,6 +159,12 @@ local function render()
 	vim.bo[history_buf].modifiable = true
 	vim.api.nvim_buf_set_lines(history_buf, 0, -1, false, lines)
 	vim.bo[history_buf].modifiable = false
+	-- render-markdown redraws on TextChanged, which Neovim fires only for the current buffer,
+	-- and replies arrive while you are in the prompt.
+	local has_renderer, renderer = pcall(require, "render-markdown")
+	if has_renderer and valid(history_win) then
+		renderer.render({ buf = history_buf, win = history_win })
+	end
 	if follow then
 		vim.api.nvim_win_set_cursor(history_win, { #lines, 0 })
 	end
@@ -634,8 +640,10 @@ local function show()
 			if not scratch then
 				vim.bo[buf].swapfile = false
 			end
-			vim.bo[buf].filetype = "markdown"
+			-- Named before the filetype is set: render-markdown decides by name, on FileType,
+			-- to render only the history.
 			vim.api.nvim_buf_set_name(buf, "claude://" .. kind)
+			vim.bo[buf].filetype = "markdown"
 			-- Chat keys exist only in the chat, so they cannot fire from code by accident.
 			for _, entry in ipairs(chat_keymaps) do
 				vim.keymap.set("n", entry[1], function()

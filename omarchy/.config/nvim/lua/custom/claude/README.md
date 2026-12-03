@@ -15,6 +15,8 @@ is deliberately the same, the protocol handling is Claude's own.
 - Neovim with `vim.system` (0.10+).
 - Tested with Claude Code **2.1.283** and Neovim **0.12.5**; commands and `@`
   mentions with **2.1.287**.
+- render-markdown.nvim (`custom/plugins/render-markdown.lua`) renders the
+  history; without it the history is plain Markdown.
 
 Each chat runs one `claude` child process in Neovim's current directory,
 talking JSON lines over stdin/stdout. It loads your normal Claude Code setup:
@@ -50,7 +52,10 @@ return to the chat.
 The history shows your prompts, Claude's replies, plans, one activity line per
 tool call (`• Bash git status · done`), and notices from Claude Code (for
 example a safety fallback to another model). Thinking, tool output, and
-subagent messages are hidden.
+subagent messages are hidden. The history is rendered Markdown (headings,
+lists, code blocks, tables) in every mode, including while you type a prompt;
+the line under the cursor shows its raw Markdown so you can yank it. The prompt
+stays plain text.
 
 The winbar shows the model Claude reports, the effort, the permission mode, the
 status, the elapsed time of the latest turn, how full the context window is
