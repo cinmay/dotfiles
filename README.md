@@ -131,8 +131,12 @@ told otherwise, so give each game this launch option in Steam (Properties →
 General → Launch Options):
 
 ```
-__NV_PRIME_RENDER_OFFLOAD=1 __VK_LAYER_NV_optimus=NVIDIA_only __GLX_VENDOR_LIBRARY_NAME=nvidia %command%
+SDL_VIDEO_DRIVER=x11 __NV_PRIME_RENDER_OFFLOAD=1 __VK_LAYER_NV_optimus=NVIDIA_only __GLX_VENDOR_LIBRARY_NAME=nvidia %command%
 ```
+
+`SDL_VIDEO_DRIVER=x11` sends the game window through Xwayland. On native
+Wayland the GTX 1060 (driver 580) cannot hand its frames to a compositor on the
+AMD GPU: BeamNG.drive fails with "Vulkan failed to create swapchain".
 
 #### REAPER
 
