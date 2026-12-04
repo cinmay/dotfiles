@@ -87,6 +87,8 @@ Keep the default check fast, a minute or two, so it can run on every change. Put
 
 When a change can be seen or heard, look at the result instead of assuming it. Compare screenshots before and after a UI change; for a pure refactor they should be identical. If you have no way to see the result of your work, tell me and propose the simplest tool that would let you (a screenshot command, a log, a recorded sample).
 
+Check that every edit landed. A scripted edit (sed, a search-and-replace in a script) whose target text is not found changes nothing and reports no error. Make such a script fail when its target is missing, or look for the new text afterwards. In one project, fourteen recorded decisions were lost this way and went unnoticed for hours.
+
 ## Working with agents
 
 When work is split between a lead and sub-agents, spend effort in proportion to risk:
