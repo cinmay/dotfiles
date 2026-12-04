@@ -31,10 +31,11 @@ local hidden_commands = {
 	["workflow-launch-exec"] = true, -- Server-launched sessions only.
 }
 
-local state = { entries = {}, tools = {}, requests = {}, status = "Ready", busy = false }
+local state = { entries = {}, tools = {}, requests = {}, agents = {}, status = "Ready", busy = false }
 local sessions = require("custom.claude.sessions")
 local process, timer
 local history_buf, prompt_buf, request_buf, history_win, prompt_win
+local agents_buf, agents_win
 local render_pending = false
 local return_state, history_view, prompt_view
 local changing_layout = false
@@ -123,13 +124,68 @@ local function describe_tool(block)
 	return block.name .. " " .. detail
 end
 
+-- Subagents run in the background and often outlive the turn that started them, so the
+-- history's winbar says Done while they work. A popup over the history lists them until
+-- they finish; it shows only while the chat is on screen.
+local function show_agents()
+	if not valid(history_win) or #state.agents == 0 then
+		if valid(agents_win) then
+			vim.api.nvim_win_close(agents_win, true)
+		end
+		agents_win = nil
+		return
+	end
+	local lines, width = {}, 1
+	for _, agent in ipairs(state.agents) do
+		local line = agent.description
+		if agent.activity and agent.activity ~= agent.description then
+			line = line .. " · " .. agent.activity
+		end
+		line = " " .. line .. " "
+		table.insert(lines, line)
+		width = math.max(width, vim.fn.strdisplaywidth(line))
+	end
+	if not agents_buf or not vim.api.nvim_buf_is_valid(agents_buf) then
+		agents_buf = vim.api.nvim_create_buf(false, true)
+	end
+	vim.api.nvim_buf_set_lines(agents_buf, 0, -1, false, lines)
+	local history_width = vim.api.nvim_win_get_width(history_win)
+	local config = {
+		relative = "win",
+		win = history_win,
+		anchor = "NE",
+		row = 0,
+		col = history_width,
+		width = math.max(1, math.min(width, history_width - 4)),
+		height = #lines,
+		border = "rounded",
+		title = " Subagents ",
+		title_pos = "center",
+		style = "minimal",
+		focusable = false,
+		zindex = 40, -- Below notifications (50), which share the top-right corner.
+	}
+	if valid(agents_win) then
+		vim.api.nvim_win_set_config(agents_win, config)
+	else
+		config.noautocmd = true
+		agents_win = vim.api.nvim_open_win(agents_buf, false, config)
+		vim.wo[agents_win].wrap = false
+	end
+end
+
 local function render()
 	if not history_buf or not vim.api.nvim_buf_is_valid(history_buf) then
 		return
 	end
 	local lines = { "# Claude", "", "Directory: " .. (state.cwd or vim.fn.getcwd()) }
 	if state.session_id then
-		table.insert(lines, "Session: " .. state.session_id)
+		-- The CLI's /resume list hides sessions started with `claude -p`, so the history gives the
+		-- command, on a line of its own to yank. Resuming runs Claude in the current directory,
+		-- hence the cd.
+		local cwd = vim.fn.shellescape(state.cwd or vim.fn.getcwd())
+		table.insert(lines, "Resume in a terminal:")
+		table.insert(lines, "cd " .. cwd .. " && claude --resume " .. state.session_id)
 	end
 	local function add_text(text)
 		vim.list_extend(lines, vim.split(text, "\n", { plain = true }))
@@ -159,10 +215,17 @@ local function render()
 	vim.bo[history_buf].modifiable = true
 	vim.api.nvim_buf_set_lines(history_buf, 0, -1, false, lines)
 	vim.bo[history_buf].modifiable = false
+	-- render-markdown redraws on TextChanged, which Neovim fires only for the current buffer,
+	-- and replies arrive while you are in the prompt.
+	local has_renderer, renderer = pcall(require, "render-markdown")
+	if has_renderer and valid(history_win) then
+		renderer.render({ buf = history_buf, win = history_win })
+	end
 	if follow then
 		vim.api.nvim_win_set_cursor(history_win, { #lines, 0 })
 	end
 	title()
+	show_agents()
 end
 
 local function schedule_render()
@@ -309,7 +372,8 @@ local function fail(err)
 		vim.api.nvim_buf_set_lines(prompt_buf, 0, -1, false, vim.split(state.pending_prompt, "\n", { plain = true }))
 		save_draft()
 	end
-	state.ready, state.pending_prompt = false, nil
+	-- Subagents run inside the process, so they ended with it.
+	state.ready, state.pending_prompt, state.agents = false, nil, {}
 	finish("Error", err)
 	notify(err, vim.log.levels.ERROR)
 end
@@ -369,6 +433,30 @@ local function on_message(message)
 			state.mode = message.permissionMode or state.mode
 		elseif message.subtype == "bridge_state" then
 			state.bridge = message.state
+		elseif message.subtype == "background_tasks_changed" then
+			-- The full list of running background tasks. Background shells are left out:
+			-- the popup is for subagents ("local_agent", and any other kind of agent).
+			local activities = {}
+			for _, agent in ipairs(state.agents) do
+				activities[agent.id] = agent.activity
+			end
+			state.agents = {}
+			for _, task in ipairs(message.tasks or {}) do
+				if (task.task_type or ""):match("agent$") then
+					table.insert(state.agents, {
+						id = task.task_id,
+						description = task.description,
+						activity = activities[task.task_id],
+					})
+				end
+			end
+		elseif message.subtype == "task_progress" then
+			-- Describes the subagent's latest step, such as the command it is running.
+			for _, agent in ipairs(state.agents) do
+				if agent.id == message.task_id then
+					agent.activity = message.description
+				end
+			end
 		elseif type(message.content) == "string" and message.subtype ~= "away_summary" and message.subtype ~= "local_command" then
 			-- Notices such as a safety fallback matter; the "while you were away" recap does not.
 			-- Stored slash-command output is hidden on resume, like the command itself.
@@ -474,7 +562,8 @@ local function start_session(resume_id)
 		state.cwd = vim.fn.getcwd()
 	end
 	state.error, state.live, state.ready, state.elapsed = nil, nil, false, 0
-	state.pending_prompt, state.remote_url, state.bridge = nil, nil, nil
+	-- A new process has no subagents running, even when resuming a session that had some.
+	state.pending_prompt, state.remote_url, state.bridge, state.agents = nil, nil, nil, {}
 	state.busy, state.status = true, "Starting"
 	local args = {
 		"-p",
@@ -554,6 +643,7 @@ local function leave_view(keep, restore_buffer, quitting)
 	remember_views()
 	local old_history, old_prompt = history_win, prompt_win
 	history_win, prompt_win = nil, nil
+	show_agents() -- Closes the popup before the window it is anchored to.
 	if valid(keep) then
 		if restore_buffer then
 			local buf = return_state and return_state.buf
@@ -634,8 +724,10 @@ local function show()
 			if not scratch then
 				vim.bo[buf].swapfile = false
 			end
-			vim.bo[buf].filetype = "markdown"
+			-- Named before the filetype is set: render-markdown decides by name, on FileType,
+			-- to render only the history.
 			vim.api.nvim_buf_set_name(buf, "claude://" .. kind)
+			vim.bo[buf].filetype = "markdown"
 			-- Chat keys exist only in the chat, so they cannot fire from code by accident.
 			for _, entry in ipairs(chat_keymaps) do
 				vim.keymap.set("n", entry[1], function()

@@ -44,6 +44,19 @@ end
 local function has_history(value)
 	return text("history"):find(value, 1, true) ~= nil
 end
+-- The text of the subagent popup, or "" when none is open.
+local function agents_popup()
+	for _, win in ipairs(vim.api.nvim_list_wins()) do
+		if vim.api.nvim_win_get_config(win).relative ~= "" then
+			return lines_of(vim.api.nvim_win_get_buf(win))
+		end
+	end
+	return ""
+end
+-- Resuming runs Claude in the current directory, so the command changes to the session's first.
+local function resume_command(id)
+	return "Resume in a terminal:\ncd " .. vim.fn.shellescape(vim.fn.getcwd()) .. " && claude --resume " .. id
+end
 local function prompt(value)
 	vim.api.nvim_buf_set_lines(buffer("prompt"), 0, -1, false, { value })
 end
@@ -206,10 +219,28 @@ local function run()
 	assert(count == 1, "Finished block duplicated the streamed text")
 	assert(has_history("• Read calc.py · done"), "Tool path should be relative to the project")
 	assert(not has_history("DO NOT SHOW"), "Subagent text leaked into the history")
-	assert(has_history("Session: fake-session"))
+	-- The CLI's /resume list hides sessions started by Neovim, so the history shows the command.
+	assert(has_history(resume_command("fake-session")), "Missing the command to resume in a terminal")
 	assert(has_title("Opus 5.5 · default effort · Auto · Done"))
 	assert(has_title("ctx 3%") and has_title("5h 12%"), "Missing context or usage-limit display")
 	assert(vim.tbl_contains(notifications, "Claude: request not supported: hook_callback"))
+
+	-- Background subagents are listed in a popup over the history until they finish, even after the turn.
+	send("agents")
+	wait(function()
+		return agents_popup():find("Count files · Running Count regular files", 1, true)
+	end, "subagent popup")
+	assert(not agents_popup():find("npm test", 1, true), "Background shells are not subagents")
+	wait_title("Done")
+	assert(agents_popup() ~= "", "Popup closed when the turn ended")
+	vim.cmd.quit()
+	assert(agents_popup() == "", "Popup stayed after leaving the chat")
+	claude.open()
+	assert(agents_popup():find("Count files", 1, true), "Popup missing after reopening the chat")
+	wait(function()
+		return has_history("There are 2 files.") and agents_popup() == ""
+	end, "popup closes when the subagent finishes")
+	done()
 
 	send("notice")
 	done()
@@ -395,7 +426,7 @@ local function run()
 		assert(not has_history(hidden), "Should be hidden in resumed history: " .. hidden)
 	end
 	assert(has_title("Opus 5.5 · high · Auto · Ready") and has_title("ctx 50k"))
-	assert(has_history("Session: resumed-session"))
+	assert(has_history(resume_command("resumed-session")))
 	assert(text("prompt") == "", "Resumed chat took another chat's draft")
 	prompt("Draft for the resumed chat")
 	claude.resume("other-session")
@@ -569,7 +600,7 @@ local function run()
 	claude.interrupt()
 	wait_title("Interrupted")
 	print(
-		"PASS: layout/:q, streaming, tools, notices, settings menu, questions, plans, permissions, hidden requests,"
+		"PASS: layout/:q, streaming, tools, subagent popup, notices, settings menu, questions, plans, permissions, hidden requests,"
 			.. " interrupt, errors, reconnect, resume, drafts, Telescope, Harpoon, Remote Control, commands, file mentions"
 	)
 end

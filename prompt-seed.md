@@ -83,7 +83,18 @@ test "order summary: no orders gives an empty summary" {
 
 Run the project's checks (format, lint, tests) before you call a change done. If the project has no single command for them, say so.
 
+Keep the default check fast, a minute or two, so it can run on every change. Put slow, thorough checks (real data, long measurements) behind their own command, and run them before merging the changes they guard.
+
 When a change can be seen or heard, look at the result instead of assuming it. Compare screenshots before and after a UI change; for a pure refactor they should be identical. If you have no way to see the result of your work, tell me and propose the simplest tool that would let you (a screenshot command, a log, a recorded sample).
+
+## Working with agents
+
+When work is split between a lead and sub-agents, spend effort in proportion to risk:
+- Ask for an independent review where a mistake is costly: what the product depends on, the user's data, security, consent. Check other changes yourself: read the diff, run the checks, look at the result.
+- Use the cheapest model that can do the job.
+- Brief with pointers to what to read, not whole documents.
+- Run at most two tracks at once, in separate areas.
+- Let the author fix its review's findings, and ask agents to find a cause, not to confirm a guess.
 
 ## UX
 
