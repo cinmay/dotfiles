@@ -124,6 +124,16 @@ ssh -o HostKeyAlias=stue-pc.lan "cinmay@$(getent ahostsv4 stue-pc.lan | awk 'NR 
 
 In Steam, add `/mnt/extraDisk/SteamLibrary` under Settings → Storage.
 
+Plug the TV into the motherboard's HDMI port, not the GTX 1060's. The desktop
+then runs on the Ryzen's built-in GPU (`omarchy/.config/uwsm/env-hyprland.d/primary-gpu`)
+and games get all 3 GB of the GTX 1060. A game picks the built-in GPU unless
+told otherwise, so give each game this launch option in Steam (Properties →
+General → Launch Options):
+
+```
+__NV_PRIME_RENDER_OFFLOAD=1 __VK_LAYER_NV_optimus=NVIDIA_only __GLX_VENDOR_LIBRARY_NAME=nvidia %command%
+```
+
 #### REAPER
 
 REAPER lives in `~/opt/REAPER`, installed from Cockos's tarball rather than

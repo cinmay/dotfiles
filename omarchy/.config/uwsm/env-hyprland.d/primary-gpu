@@ -1,0 +1,19 @@
+# stue-pc: the TV is on the motherboard HDMI, so let the Ryzen's built-in AMD
+# GPU render the desktop and leave the GTX 1060's 3 GB of video memory to games.
+# Left alone, Hyprland makes the NVIDIA card primary, renders every frame there
+# and copies it to the AMD GPU; a game that fills the 3 GB then starves the
+# desktop and new Ghostty windows abort without a GL context.
+#
+# AQ_DRM_DEVICES is colon-separated and /dev/dri/by-path names contain colons,
+# so resolve the stable PCI paths to their /dev/dri/cardN nodes. If the AMD GPU
+# is missing (disabled in the BIOS), set nothing and let Hyprland choose.
+if [ "$(cat /etc/hostname)" = stue-pc ]; then
+  amd_gpu=$(readlink -f /dev/dri/by-path/pci-0000:11:00.0-card)
+  nvidia_gpu=$(readlink -f /dev/dri/by-path/pci-0000:01:00.0-card)
+  if [ -c "$amd_gpu" ] && [ -c "$nvidia_gpu" ]; then
+    export AQ_DRM_DEVICES="$amd_gpu:$nvidia_gpu"
+  elif [ -c "$amd_gpu" ]; then
+    export AQ_DRM_DEVICES="$amd_gpu"
+  fi
+  unset amd_gpu nvidia_gpu
+fi
