@@ -59,6 +59,15 @@ https://github.com/mg979/vim-visual-multi
 
 ## Bootstrap dotfiles
 
+A pull can add files that the machine has not linked yet, such as a new Claude
+skill. After pulling, restow every package the machine uses and install any new
+packages:
+
+```bash
+stow -R -t "$HOME" omarchy claude codex  # wsl instead of omarchy under WSL
+grep -v '^#' packages.txt | sudo pacman -S --needed -
+```
+
 ### Omarchy
 
 Install the packages the configs need, then link them into `$HOME`. Move any
