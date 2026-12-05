@@ -115,6 +115,17 @@ Try to document features with a user story focused on one user goal. The keyword
 
 The code is the source of truth for what the system currently does. Requirements and acceptance criteria describe what it should do. If the code, tests, and documentation disagree, point out the discrepancy. Do not assume the current implementation is correct or change tests and documentation just to match it.
 
+## Private git server
+
+Mortimer, our household's own server, hosts private git repositories for work that should be versioned and backed up but not put on GitHub.
+
+- `ssh git@mortimer.lan new <name>` creates a repository (names use a–z, 0–9, `.`, `_` and `-`). `list` and `help` work the same way. The remote is `git@mortimer.lan:repos/<name>.git`.
+- `mortimer.lan` works at home and away. The `git` user can only run git.
+- Pushing needs my mortimer key (`~/.ssh/mortimer`) loaded in my SSH agent. Never load it yourself or ask for its passphrase. If a push fails because the key isn't loaded, tell me.
+- It is backed up every hour on mortimer and every night off-site.
+- Because it is our own server, it may hold things a hosting provider's terms would not allow. It must still never hold secrets (tokens, passwords, keys, credentials): the backups leave the house, and git history keeps everything.
+- Details (names, adding a person, restoring from a bundle): the "Git repositories" section of the README in cirashrii/mortimerconfig.
+
 ## Working with me
 
 When a task involves a design choice (a new feature, a change of structure, a trade-off), first inspect the relevant code and tests, then discuss it with me before building. For a small, well-understood change, make it and tell me what you did.
