@@ -121,7 +121,7 @@ Mortimer, our household's own server, hosts private git repositories for work th
 
 - `ssh git@mortimer.lan new <name>` creates a repository (names use a–z, 0–9, `.`, `_` and `-`). `list` and `help` work the same way. The remote is `git@mortimer.lan:repos/<name>.git`.
 - `mortimer.lan` works at home and away. The `git` user can only run git.
-- Pushing needs my mortimer key (`~/.ssh/mortimer`) loaded in my SSH agent. Never load it yourself or ask for its passphrase. If a push fails because the key isn't loaded, tell me.
+- Agents push with the machine's git-only key, `~/.ssh/mortimer-git`, which has no passphrase. A `Match originalhost mortimer.lan user git` entry in `~/.ssh/config` selects it. The key reaches only the `git` user, and the server refuses force-pushes and branch deletions, so undo a mistake with a new commit. If a machine has no such key, tell me instead of trying: its public key must be added in mortimerconfig first, and failed logins briefly block the whole house's address.
 - It is backed up every hour on mortimer and every night off-site.
 - Because it is our own server, it may hold things a hosting provider's terms would not allow. It must still never hold secrets (tokens, passwords, keys, credentials): the backups leave the house, and git history keeps everything.
 - Details (names, adding a person, restoring from a bundle): the "Git repositories" section of the README in cirashrii/mortimerconfig.
