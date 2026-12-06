@@ -1,27 +1,53 @@
 {
-  "version": 1,
-  "idle": {
-    "screensaver": 1800,
-    "lock": 3600
-  },
   "bar": {
-    "position": "top",
-    "transparent": false,
     "layout": {
+      "center": [
+        {
+          "format": "dddd HH:mm",
+          "formatAlt": "d MMMM 'W'ww yyyy",
+          "id": "omarchy.clock",
+          "verticalFormat": "HH\n—\nmm"
+        }
+      ],
+      "centerBegin": [
+        {
+          "id": "omarchy.indicators"
+        }
+      ],
+      "centerEnd": [
+        {
+          "cities": [
+            {
+              "name": "Oslo",
+              "zone": "Europe/Oslo"
+            },
+            {
+              "name": "San Francisco",
+              "zone": "America/Los_Angeles"
+            },
+            {
+              "lat": 23.68333,
+              "lon": 86.98333,
+              "name": "Asansol",
+              "region": "West Bengal, IN",
+              "zone": "Asia/Kolkata"
+            }
+          ],
+          "id": "omarchy.elsewhen"
+        },
+        {
+          "id": "omarchy.weather"
+        },
+        {
+          "id": "omarchy.system-update"
+        }
+      ],
       "left": [
         {
           "id": "omarchy.menu"
         },
         {
           "id": "cinmay.workspaces"
-        }
-      ],
-      "center": [
-        {
-          "id": "omarchy.clock",
-          "format": "dddd HH:mm",
-          "formatAlt": "d MMMM 'W'ww yyyy",
-          "verticalFormat": "HH\n—\nmm"
         }
       ],
       "right": [
@@ -41,6 +67,9 @@
           "id": "omarchy.network"
         },
         {
+          "id": "omarchy.mv7plus"
+        },
+        {
           "id": "omarchy.audio"
         },
         {
@@ -50,40 +79,18 @@
           "id": "omarchy.power"
         }
       ],
-      "centerBegin": [
-        {
-          "id": "omarchy.indicators"
-        }
-      ],
-      "centerEnd": [
-        {
-          "id": "omarchy.elsewhen",
-          "cities": [
-            {
-              "name": "Oslo",
-              "zone": "Europe/Oslo"
-            },
-            {
-              "name": "San Francisco",
-              "zone": "America/Los_Angeles"
-            },
-            {
-              "name": "Asansol",
-              "zone": "Asia/Kolkata",
-              "lat": 23.68333,
-              "lon": 86.98333,
-              "region": "West Bengal, IN"
-            }
-          ]
-        },
-        {
-          "id": "omarchy.weather"
-        },
-        {
-          "id": "omarchy.system-update"
-        }
-      ]
-    }
+      "tray": []
+    },
+    "position": "top",
+    "transparent": false
   },
-  "plugins": []
+  "dock": {
+    "visibility": "hidden"
+  },
+  "idle": {
+    "lock": 3600,
+    "screensaver": 1800
+  },
+  "plugins": [],
+  "version": 1
 }
