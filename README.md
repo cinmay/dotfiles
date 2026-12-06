@@ -259,13 +259,14 @@ Dependencies on Arch:
 sudo pacman -S mpv socat mpc
 ```
 
-Kokoro-FastAPI starts at login from the Podman quadlets in
-`omarchy/.config/containers/systemd/`. The Dell XPS 15 9520 runs the GPU image
-(needs `nvidia-container-toolkit`); every other machine runs the CPU image.
+Kokoro-FastAPI starts at login from the Podman quadlet in
+`omarchy/.config/containers/systemd/`. Every machine runs the CPU image: playback
+streams as the audio is generated, so the GPU image no longer starts noticeably
+faster, and on the XPS it kept the NVIDIA GPU awake and the fans spinning.
 
 ```bash
 systemctl --user daemon-reload
-systemctl --user start kokoro-tts-cpu   # or kokoro-tts-gpu on the XPS
+systemctl --user start kokoro-tts-cpu
 ```
 
 Start Kokoro-FastAPI manually with Podman:
