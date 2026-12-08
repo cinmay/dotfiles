@@ -13,6 +13,13 @@ o.window("^com\\.mitchellh\\.ghostty$", {
   },
 })
 
+-- Omarchy 4.6 gives every floating window a titlebar; keep the floating Ghostty
+-- clean. The rule key only exists once the titlebar plugin has loaded, which
+-- happens on the config reload after the first pass.
+if hl.plugin and hl.plugin.hyprbars then
+  hl.window_rule({ match = { class = "^com\\.mitchellh\\.ghostty$" }, ["hyprbars:no_bar"] = true })
+end
+
 -- The music workspace shows one player at a time; SUPER + M switches between them.
 hl.workspace_rule({ workspace = "11", layout = "monocle" })
 o.window("^(com\\.cinmay\\.rmpc|chrome-music\\.youtube\\.com__-Default)$", { workspace = "11 silent" })

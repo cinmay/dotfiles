@@ -16,8 +16,6 @@ Environment=DEFAULT_VOICE=af_heart
 Environment=API_LOG_LEVEL=INFO
 
 [Service]
-# Runs everywhere kokoro-tts-gpu does not.
-ExecCondition=/bin/sh -c '! /usr/share/omarchy/bin/omarchy-hw-match "XPS 15 9520"'
 Restart=on-failure
 RestartSec=5
 

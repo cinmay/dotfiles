@@ -59,6 +59,15 @@ https://github.com/mg979/vim-visual-multi
 
 ## Bootstrap dotfiles
 
+A pull can add files that the machine has not linked yet, such as a new Claude
+skill. After pulling, restow every package the machine uses and install any new
+packages:
+
+```bash
+stow -R -t "$HOME" omarchy claude codex  # wsl instead of omarchy under WSL
+grep -v '^#' packages.txt | sudo pacman -S --needed -
+```
+
 ### Omarchy
 
 Install the packages the configs need, then link them into `$HOME`. Move any
@@ -114,6 +123,20 @@ ssh -o HostKeyAlias=stue-pc.lan "cinmay@$(getent ahostsv4 stue-pc.lan | awk 'NR 
 ```
 
 In Steam, add `/mnt/extraDisk/SteamLibrary` under Settings → Storage.
+
+Plug the TV into the motherboard's HDMI port, not the GTX 1060's. The desktop
+then runs on the Ryzen's built-in GPU (`omarchy/.config/uwsm/env-hyprland.d/primary-gpu`)
+and games get all 3 GB of the GTX 1060. A game picks the built-in GPU unless
+told otherwise, so give each game this launch option in Steam (Properties →
+General → Launch Options):
+
+```
+SDL_VIDEO_DRIVER=x11 __NV_PRIME_RENDER_OFFLOAD=1 __VK_LAYER_NV_optimus=NVIDIA_only __GLX_VENDOR_LIBRARY_NAME=nvidia %command%
+```
+
+`SDL_VIDEO_DRIVER=x11` sends the game window through Xwayland. On native
+Wayland the GTX 1060 (driver 580) cannot hand its frames to a compositor on the
+AMD GPU: BeamNG.drive fails with "Vulkan failed to create swapchain".
 
 #### REAPER
 
@@ -261,13 +284,14 @@ Dependencies on Arch:
 sudo pacman -S mpv socat mpc
 ```
 
-Kokoro-FastAPI starts at login from the Podman quadlets in
-`omarchy/.config/containers/systemd/`. The Dell XPS 15 9520 runs the GPU image
-(needs `nvidia-container-toolkit`); every other machine runs the CPU image.
+Kokoro-FastAPI starts at login from the Podman quadlet in
+`omarchy/.config/containers/systemd/`. Every machine runs the CPU image: playback
+streams as the audio is generated, so the GPU image no longer starts noticeably
+faster, and on the XPS it kept the NVIDIA GPU awake and the fans spinning.
 
 ```bash
 systemctl --user daemon-reload
-systemctl --user start kokoro-tts-cpu   # or kokoro-tts-gpu on the XPS
+systemctl --user start kokoro-tts-cpu
 ```
 
 Start Kokoro-FastAPI manually with Podman:

@@ -87,6 +87,8 @@ Keep the default check fast, a minute or two, so it can run on every change. Put
 
 When a change can be seen or heard, look at the result instead of assuming it. Compare screenshots before and after a UI change; for a pure refactor they should be identical. If you have no way to see the result of your work, tell me and propose the simplest tool that would let you (a screenshot command, a log, a recorded sample).
 
+Check that every edit landed. A scripted edit (sed, a search-and-replace in a script) whose target text is not found changes nothing and reports no error. Make such a script fail when its target is missing, or look for the new text afterwards. In one project, fourteen recorded decisions were lost this way and went unnoticed for hours.
+
 ## Working with agents
 
 When work is split between a lead and sub-agents, spend effort in proportion to risk:
@@ -112,6 +114,18 @@ Add documentation where it helps explain the purpose, business rules, constraint
 Try to document features with a user story focused on one user goal. The keyword "and" can indicate that a story contains unrelated goals, but it is not a problem by itself. Keep related behavior together when it serves one coherent goal. Use other documentation formats when a user story is not a good fit.
 
 The code is the source of truth for what the system currently does. Requirements and acceptance criteria describe what it should do. If the code, tests, and documentation disagree, point out the discrepancy. Do not assume the current implementation is correct or change tests and documentation just to match it.
+
+## Private git server
+
+Mortimer, our household's own server, hosts private git repositories for work that should be versioned and backed up but not put on GitHub.
+
+- `ssh git@mortimer.lan new <name>` creates a repository (names use a–z, 0–9, `.`, `_` and `-`). `list` and `help` work the same way. The remote is `git@mortimer.lan:repos/<name>.git`.
+- `mortimer.lan` works at home and away. The `git` user can only run git.
+- Agents push with the machine's git-only key, `~/.ssh/mortimer-git`, which has no passphrase. A `Match originalhost mortimer.lan user git` entry in `~/.ssh/config` selects it. The key reaches only the `git` user, and the server refuses force-pushes and branch deletions, so undo a mistake with a new commit. If a machine has no such key, tell me instead of trying: its public key must be added in mortimerconfig first, and failed logins briefly block the whole house's address.
+- Never use or load my admin key `~/.ssh/mortimer`, and never ask for its passphrase.
+- It is backed up every hour on mortimer and every night off-site.
+- Because it is our own server, it may hold things a hosting provider's terms would not allow. It must still never hold secrets (tokens, passwords, keys, credentials): the backups leave the house, and git history keeps everything.
+- Details (names, adding a person, restoring from a bundle): the "Git repositories" section of the README in cirashrii/mortimerconfig.
 
 ## Working with me
 
