@@ -611,6 +611,8 @@ local function start_session(resume_id)
 		state.models, state.mode, state.commands = response.models, response.current_permission_mode, response.commands
 		state.ready, state.busy, state.status = true, false, "Ready"
 		render()
+		-- Remote Control is on by default, for every new process; <leader>at turns it off for this chat.
+		M.remote()
 	end)
 end
 

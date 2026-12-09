@@ -83,10 +83,12 @@ apply to this chat only; Claude Code's settings files are not edited:
 ## Remote Control
 
 Remote Control lets you continue the chat from the Claude app on your phone or
-from claude.ai. It is off until you turn it on with `<leader>at` (or the
-`<leader>am` menu), and it stays on until you turn it off or the chat's process
-ends (a new chat, a resume, or quitting Neovim). Turning it on adds the session link to the history as a
-notice, and the winbar shows `Remote` while the phone side is connected.
+from claude.ai. It is on by default: every new Claude process turns it on as
+soon as the chat is ready (a new chat, a resume, or a reconnect), because it is
+almost always wanted. `<leader>at` (or the `<leader>am` menu) turns it off, or
+on again, for the current chat only. Turning it on adds the session link to the
+history as a notice, and the winbar shows `Remote` while the phone side is
+connected.
 
 Prompts sent from the phone appear in the history as `## You (remote)`, and the
 winbar shows the remote turn running, so the history reads the same as a local
