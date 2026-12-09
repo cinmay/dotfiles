@@ -17,6 +17,21 @@ return {
 			-- Its debounce runs the first update and drops the rest for 100 ms, so the last chunk of a
 			-- streamed reply stayed raw. The chat already batches its updates (40 ms).
 			debounce = 0,
+			-- The history has a text column with notes in the right margin (custom/claude/reading.lua),
+			-- so headings and code are as wide as their content instead of the window.
+			heading = {
+				sign = false,
+				width = "block",
+				left_pad = 1,
+				right_pad = 2,
+				-- Space and a rule give the main headings the presence a larger font would.
+				border = { true, true, false },
+				-- Drawn as extra lines, so the blank line above stays (custom/claude/reading.lua hides
+				-- the one below).
+				border_virtual = true,
+			},
+			code = { sign = false, width = "block", left_pad = 1, right_pad = 2 },
+			pipe_table = { preset = "round" },
 		},
 	},
 }

@@ -5,6 +5,10 @@ M.config = {
 	done_sound = vim.fn.stdpath("config") .. "/lua/custom/codex/done.mp3",
 	desktop_notify = "notify-send",
 	prompt_height = 18,
+	-- Characters per line of prose in the history; code and tables may run wider.
+	reading_width = 80,
+	-- Show tool calls and link targets as notes in the right margin, when there is room.
+	margin_notes = true,
 }
 
 local mode_names = {
@@ -33,6 +37,7 @@ local hidden_commands = {
 
 local state = { entries = {}, tools = {}, requests = {}, agents = {}, status = "Ready", busy = false }
 local sessions = require("custom.claude.sessions")
+local reading = require("custom.claude.reading")
 local process, timer
 local history_buf, prompt_buf, request_buf, history_win, prompt_win
 local agents_buf, agents_win
@@ -187,24 +192,93 @@ local function render()
 		table.insert(lines, "Resume in a terminal:")
 		table.insert(lines, "cd " .. cwd .. " && claude --resume " .. state.session_id)
 	end
+	-- What reading.lua draws over the text: labels, rules, dimmed lines and margin notes.
+	local page = {
+		width = reading.width(history_win, M.config.reading_width),
+		labels = {},
+		rules = {},
+		hidden = {},
+		dim = {},
+		notes = {},
+	}
+	for line = 3, #lines do
+		page.dim[line] = true -- The directory and resume command are reference, not reading.
+	end
 	local function add_text(text)
 		vim.list_extend(lines, vim.split(text, "\n", { plain = true }))
 	end
+	local function add_prose(text)
+		add_text(reading.wrap(text, page.width))
+	end
+	-- A heading marks a change of speaker, not each text block: Claude's reply reads as one
+	-- turn, however many tool calls it makes. Each prompt starts a new exchange.
+	-- anchor: the line a tool call's margin note goes beside, the latest text of the turn.
+	local speaker, last_kind, anchor
+	local function speak(heading, role)
+		if speaker == heading and role ~= "you" then
+			return
+		end
+		speaker = heading
+		table.insert(lines, "")
+		if role == "you" then
+			table.insert(lines, "") -- More space before an exchange than within it.
+		end
+		-- A comment, not a heading: it marks the speaker for Copilot and yanking, without the
+		-- heading styling. On screen the label hangs in the margin beside the first line of the
+		-- turn, and only a new exchange gets a rule.
+		table.insert(lines, "<!-- " .. heading .. " -->")
+		if role == "you" then
+			page.rules[#lines] = true
+		else
+			page.hidden[#lines] = true
+		end
+		table.insert(lines, "")
+		page.hidden[#lines] = true
+		page.labels[#lines + 1] = role
+		anchor = #lines + 1
+	end
 	for _, entry in ipairs(state.entries) do
 		if entry.kind == "user" then
-			add_text((entry.remote and "\n## You (remote)\n\n" or "\n## You\n\n") .. entry.text)
-		elseif entry.kind == "assistant" then
-			add_text("\n## Claude\n\n" .. entry.text)
+			speak(entry.remote and "You (remote)" or "You", "you")
+			add_prose(entry.text)
+		elseif entry.kind == "assistant" or entry.kind == "tool" then
+			local continuing = speaker == "Claude"
+			speak("Claude", "claude")
+			if entry.kind == "assistant" then
+				if continuing then
+					table.insert(lines, "")
+				end
+				add_prose(entry.text)
+				anchor = #lines
+			else
+				-- Consecutive tool calls are one group, single-spaced.
+				if continuing and last_kind ~= "tool" then
+					table.insert(lines, "")
+				end
+				-- Activity, not reading: one line each, cut at the text column, keeping the status.
+				local status = " · " .. entry.status
+				local room = page.width - 2 - vim.fn.strdisplaywidth(status)
+				local text = entry.text
+				if vim.fn.strdisplaywidth(text) > room then
+					text = vim.fn.strcharpart(text, 0, room - 1) .. "…"
+				end
+				table.insert(lines, "• " .. text .. status)
+				page.dim[#lines] = true
+				-- Beside the text that announced the call, or the label when nothing did.
+				table.insert(page.notes, { line = anchor, text = "• " .. (entry.note or entry.text) })
+			end
 		elseif entry.kind == "plan" then
-			add_text("\n## Plan\n\n" .. entry.text)
-		elseif entry.kind == "tool" then
-			add_text("\n• " .. entry.text .. " · " .. entry.status)
+			speak("Plan", "plan")
+			add_prose(entry.text)
 		elseif entry.kind == "notice" then
-			add_text("\n> " .. entry.text:gsub("\n", "\n> "))
+			table.insert(lines, "")
+			add_text("> " .. reading.wrap(entry.text, page.width - 2):gsub("\n", "\n> "))
 		end
+		last_kind = entry.kind
 	end
 	if state.error then
-		add_text("\n## Error\n\n" .. state.error)
+		speak("Error", "error")
+		add_prose(state.error)
 	end
 	if #state.entries == 0 then
 		add_text("\nWrite a prompt below. <leader>as sends.")
@@ -221,6 +295,7 @@ local function render()
 	if has_renderer and valid(history_win) then
 		renderer.render({ buf = history_buf, win = history_win })
 	end
+	reading.decorate(history_buf, history_win, lines, page, M.config.margin_notes)
 	if follow then
 		vim.api.nvim_win_set_cursor(history_win, { #lines, 0 })
 	end
@@ -488,7 +563,14 @@ local function on_message(message)
 			elseif block.type == "tool_use" and block.name == "ExitPlanMode" then
 				add({ kind = "plan", text = block.input.plan or "" })
 			elseif block.type == "tool_use" then
-				state.tools[block.id] = add({ kind = "tool", text = describe_tool(block), status = "running" })
+				local input = block.input or {}
+				state.tools[block.id] = add({
+					kind = "tool",
+					text = describe_tool(block),
+					-- Claude's own short description reads better in the margin than a command.
+					note = type(input.description) == "string" and block.name .. " " .. input.description or nil,
+					status = "running",
+				})
 			end
 		end
 	elseif message.type == "user" and message.isReplay then
@@ -764,6 +846,7 @@ local function show()
 	end
 	history_win = current
 	vim.api.nvim_win_set_buf(history_win, history_buf)
+	reading.attach(history_win)
 	vim.cmd("belowright " .. M.config.prompt_height .. "split")
 	prompt_win = vim.api.nvim_get_current_win()
 	vim.api.nvim_win_set_buf(prompt_win, prompt_buf)
@@ -1270,6 +1353,15 @@ function M.setup(opts)
 			stop_timer()
 			if process then
 				process:stop()
+			end
+		end,
+	})
+	-- The prose column and the margin notes depend on the history window's width.
+	vim.api.nvim_create_autocmd("WinResized", {
+		group = group,
+		callback = function()
+			if vim.tbl_contains(vim.v.event.windows, history_win) then
+				schedule_render()
 			end
 		end,
 	})
