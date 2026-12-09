@@ -164,6 +164,27 @@ stow -t "$HOME" wsl
 
 `.claude/rules/tidsbanken-mirror.md` tells Claude Code about `~/tidsbanken-mirror`, the read-only copy of every Tidsbanken repository for searching code across repositories. It is a user-level rule, so it loads in every project next to the shared `CLAUDE.md`. Create `~/.claude` before stowing, as for the Claude Code package below.
 
+#### Tidsbanken Claude plugin
+
+The `tb` plugin (Tidsbanken's skills) belongs on the work computer only, so it stays out of the shared `settings.json`. A managed-settings drop-in adds it on this machine, with auto-update on so new versions install by themselves:
+
+```bash
+sudo mkdir -p /etc/claude-code/managed-settings.d
+sudo tee /etc/claude-code/managed-settings.d/tidsbanken.json <<'EOF'
+{
+  "extraKnownMarketplaces": {
+    "tidsbanken": {
+      "source": { "source": "github", "repo": "tidsbanken/agent-plugins" },
+      "autoUpdate": true
+    }
+  },
+  "enabledPlugins": { "tb@tidsbanken": true }
+}
+EOF
+```
+
+Claude Code on Windows has its own `%USERPROFILE%\.claude\settings.json`, outside the dotfiles; it holds the same two entries.
+
 #### .NET
 
 Tidsbanken projects target .NET 8 and .NET 10; Ubuntu ships both SDKs, so apt keeps them updated:
