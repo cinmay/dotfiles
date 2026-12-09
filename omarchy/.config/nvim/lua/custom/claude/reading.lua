@@ -9,8 +9,8 @@
 -- searching, Copilot's context and the tests see the conversation as it is.
 local M = {}
 
--- Wide enough for "Claude" plus a gap before the text column.
-M.label_width = 10
+-- Wide enough for "Claude", a relative line number and a gap before the text column.
+M.label_width = 12
 local note_gap = 4
 local minimum_note_width = 16
 local namespace = vim.api.nvim_create_namespace("custom.claude.reading")
@@ -148,8 +148,8 @@ end
 -- same window keeps its own number and sign columns.
 function M.attach(win)
 	vim.api.nvim_win_call(win, function()
-		vim.opt_local.number = true
-		vim.opt_local.relativenumber = false
+		-- Also makes the statuscolumn redraw as the cursor moves, for its relative numbers.
+		vim.opt_local.relativenumber = true
 		vim.opt_local.numberwidth = M.label_width
 		vim.opt_local.signcolumn = "no"
 		vim.opt_local.foldcolumn = "0"
@@ -158,12 +158,18 @@ function M.attach(win)
 	end)
 end
 
+-- The speaker's label on the left, and the relative line number on the right as in code
+-- windows, so counts for motions such as 5gss (read aloud) can be read off. Hidden lines
+-- still count, as they do for the motion.
 function M.statuscolumn()
-	local role = vim.v.virtnum == 0 and labels[vim.v.lnum]
-	if not role then
+	if vim.v.virtnum ~= 0 then
 		return ""
 	end
-	return "%#" .. roles[role].highlight .. "#" .. roles[role].label .. "%*"
+	local role = labels[vim.v.lnum]
+	local label = role and "%#" .. roles[role].highlight .. "#" .. roles[role].label .. "%*" or ""
+	local current = vim.v.relnum == 0
+	local number = current and vim.go.number and vim.v.lnum or vim.v.relnum
+	return label .. "%=%#" .. (current and "CursorLineNr" or "LineNr") .. "#" .. number .. " %*"
 end
 
 -- A sidenote goes beside its anchor, or on the first free line below it: one the text
@@ -176,7 +182,7 @@ local function place_notes(buf, lines, page, note_col, note_width)
 	local next_free = 1
 	for _, note in ipairs(page.notes) do
 		local line = math.max(note.line, next_free)
-		while line <= #lines and vim.fn.strdisplaywidth(lines[line]) > page.width do
+		while line <= #lines and rendered_width(lines[line]) > page.width do
 			line = line + 1
 		end
 		if line > #lines then
