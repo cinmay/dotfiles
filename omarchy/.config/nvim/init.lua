@@ -255,7 +255,7 @@ require("local_tts").setup({
 	response_format = "mp3",
 	tmp_dir = "/tmp/nvim-tts",
 	max_chars = 100000,
-	volume = 180,
+	volume = 100,
 	volume_max = 200,
 	mappings = {
 		operator = "gs",
