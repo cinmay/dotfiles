@@ -93,9 +93,9 @@ Check that every edit landed. A scripted edit (sed, a search-and-replace in a sc
 
 When work is split between a lead and sub-agents, spend effort in proportion to risk:
 - Ask for an independent review where a mistake is costly: what the product depends on, the user's data, security, consent. Check other changes yourself: read the diff, run the checks, look at the result.
-- Use the cheapest model that can do the job.
+- Choose the model and effort level that best fit each task: a cheaper model for straightforward work, more capability and effort where the work is subtle or risky.
 - Brief with pointers to what to read, not whole documents.
-- Run at most two tracks at once, in separate areas.
+- Run as many tracks at once as the work needs, each in its own area of the code, so they don't collide.
 - Let the author fix its review's findings, and ask agents to find a cause, not to confirm a guess.
 
 ## UX
