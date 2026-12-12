@@ -79,6 +79,7 @@ hl.unbind("SUPER + V")
 hl.unbind("SUPER + CTRL + V")
 hl.unbind("SUPER + G")
 hl.unbind("SUPER + Z")
+hl.unbind("SUPER + A")
 hl.unbind("XF86AudioPause")
 hl.unbind("XF86AudioPlay")
 
