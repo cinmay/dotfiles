@@ -123,16 +123,16 @@ local has_wsl_clipboard = vim.fn.has("wsl") == 1
 	and vim.fn.executable("powershell.exe") == 1
 
 if has_wsl_clipboard then
+	-- Windows reads and writes these pipes in the console code page (IBM437),
+	-- which garbles æøå. clip.exe accepts UTF-16LE without a BOM, and
+	-- PowerShell can be told to write UTF-8 without a BOM.
+	local copy = { "sh", "-c", "iconv -f UTF-8 -t UTF-16LE | clip.exe" }
+	local paste =
+		'powershell.exe -NoLogo -NoProfile -c [Console]::OutputEncoding = New-Object Text.UTF8Encoding $false; [Console]::Out.Write($(Get-Clipboard -Raw).tostring().replace("`r", ""))'
 	vim.g.clipboard = {
 		name = "WslClipboard",
-		copy = {
-			["+"] = "clip.exe",
-			["*"] = "clip.exe",
-		},
-		paste = {
-			["+"] = 'powershell.exe -NoLogo -NoProfile -c [Console]::Out.Write($(Get-Clipboard -Raw).tostring().replace("`r", ""))',
-			["*"] = 'powershell.exe -NoLogo -NoProfile -c [Console]::Out.Write($(Get-Clipboard -Raw).tostring().replace("`r", ""))',
-		},
+		copy = { ["+"] = copy, ["*"] = copy },
+		paste = { ["+"] = paste, ["*"] = paste },
 		cache_enabled = 0,
 	}
 end
