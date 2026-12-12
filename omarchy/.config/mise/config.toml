@@ -1,0 +1,6 @@
+[tools]
+go = "latest"
+node = "26"
+rust = "stable"
+
+[settings.upgrade]
