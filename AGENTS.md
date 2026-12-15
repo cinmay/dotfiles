@@ -21,6 +21,7 @@ This setup is a deliberate professional workspace for focus and personal excelle
 
 ## Build, Test, and Development Commands
 - `stow -t "$HOME" omarchy` — symlink the Omarchy config into `$HOME`.
+- `./check` — the tests: the personal-repos sync script's, and the Claude and Codex Neovim plugins'. Run it before pushing. mortimer-ci runs it on every push (`.ci/Containerfile`); see the `mortimer-ci` skill.
 
 ## Coding Style & Naming Conventions
 - Match the surrounding file style; this repo mixes Lua, shell, and TS.
