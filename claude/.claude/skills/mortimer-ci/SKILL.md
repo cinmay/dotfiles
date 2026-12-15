@@ -41,7 +41,9 @@ Without `mortimer-agent` in `~/.ssh/config`, read the result on GitHub instead:
 names the build, as in `failed: mortimer-ci log 42`).
 
 **Merge only when `mortimer-ci` is green** on the exact commit that merges. Use the repo's own
-merge script if it has one (aramam's `scripts/merge.sh`). A red build stops the line: fix it first.
+merge script if it has one (aramam's `scripts/merge.sh`), and otherwise merge the way its history
+does (`git log`: squash, merge commits, or a straight line). A red build stops the line: fix it
+first.
 
 ## Adding CI to a repo
 
@@ -90,6 +92,9 @@ Every first run in the rollout failed on one of these. `try` reproduces them.
   laptop while testing the stowed copy).
 - **Only the image's tools.** A script that checks for `gh`, `rg` or `jq` needs them installed,
   even when the tests never call them.
+- **Only the repo's files.** A test that needs something from outside the repo, such as a file
+  from an installed game (beamNG's tests load BeamNG's `mathlib.lua`), cannot pass in CI. Do not
+  copy someone else's files into the repo to fix that; ask Gerhard.
 - **No secrets.** The check never gets a token or key. It reaches the internet, but not the home
   network or mortimer's services.
 - **Limits:** 30 minutes and 50 MiB of log; then the build fails.
