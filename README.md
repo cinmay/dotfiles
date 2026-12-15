@@ -219,6 +219,8 @@ The package holds `settings.json` and `CLAUDE.md`. `CLAUDE.md` is a link to [pro
 
 `skills/kickoff` is the `/kickoff` skill: how a project is started or picked up again (start with why, a design journal, a spike, a retrospective, a lean `AGENTS.md`).
 
+`skills/personal-repos` keeps `~/personal`, a clone of every active `cinmay` and `Regncon` repository for agents to work in. Set it up by asking Claude for the personal repos, or run `~/.claude/skills/personal-repos/sync.sh`. It needs `gh` logged in as `cinmay` and SSH to GitHub as `cinmay`, so it is not set up on the work PC.
+
 ### Codex (all machines)
 
 ```bash
