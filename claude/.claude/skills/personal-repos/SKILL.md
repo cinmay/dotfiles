@@ -37,7 +37,7 @@ location and links it. Any other link in `~/personal` is reported as `blocked`.
    GitHub offers no shell; read the answer, not the exit code. If it names another account, the
    clones of private repositories fail; tell the user rather than changing their SSH setup.
 4. **Run** `~/.claude/skills/personal-repos/sync.sh` in the background. A first run clones about
-   40 repositories (about 500 MB). Report the summary line and every line that is not `cloned`,
+   40 repositories (about 1.5 GB on disk). Report the summary line and every line that is not `cloned`,
    `linked` or `updated`.
 
 The work PC is not set up: its SSH key belongs to the work account.
