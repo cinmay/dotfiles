@@ -1,6 +1,8 @@
 local source = debug.getinfo(1, "S").source:sub(2)
 local tests = vim.fs.dirname(vim.fn.fnamemodify(source, ":p"))
-local config = vim.fs.normalize(tests .. "/../../../../..")
+-- The nvim folder of this checkout (tests → codex → custom → lua → nvim), not ~/.config/nvim,
+-- so the code under test is this checkout's even where another copy is stowed.
+local config = vim.fs.normalize(tests .. "/../../../..")
 vim.opt.rtp:append(config)
 local plugin_data = vim.fn.stdpath("data")
 for _, plugin in ipairs({ "plenary.nvim", "telescope.nvim", "harpoon" }) do
