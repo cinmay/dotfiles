@@ -14,10 +14,16 @@ for every session started there.
 ```
 ~/personal/
   <repo>/            every active repository, and nothing else
-  dotfiles -> ~/dotfiles   a repository already cloned in the home folder is linked, not cloned again
+  dotfiles -> …      the dotfiles clone stow uses, wherever it lives on this machine
   _local/            anything that is not a clone; worktrees in _local/worktrees/<repo>-<topic>
   AGENTS.md          repo map and rules, generated; CLAUDE.md imports it
 ```
+
+`~/personal` is the agents' domain. The user's own clones, such as those in `~/Documents` or
+`~/Work`, are theirs: the workspace never links to them, and agents do not work in them. The
+dotfiles are the one exception, because stow uses that clone's files directly, so a second clone
+would hold changes that never take effect. The script finds the dotfiles clone from its own
+location and links it. Any other link in `~/personal` is reported as `blocked`.
 
 `sync.sh` next to this file does all of it, and `sync.test.sh` tests it without network.
 
@@ -27,7 +33,8 @@ for every session started there.
    `packages.txt` in the dotfiles.
 2. **GitHub login:** `gh auth status` must list `cinmay`. It need not be the active account: the
    script asks for that login by name. Without it, the user runs `gh auth login` (it opens a browser).
-3. **SSH:** `ssh -T git@github.com` must answer `Hi cinmay!`. If it names another account, the
+3. **SSH:** `ssh -T git@github.com` must answer `Hi cinmay!`. It exits with 1 even then, because
+   GitHub offers no shell; read the answer, not the exit code. If it names another account, the
    clones of private repositories fail; tell the user rather than changing their SSH setup.
 4. **Run** `~/.claude/skills/personal-repos/sync.sh` in the background. A first run clones about
    40 repositories (about 500 MB). Report the summary line and every line that is not `cloned`,
@@ -46,7 +53,7 @@ exit code is 1 when anything `failed` or hit a `conflict`.
 | `skipped` | Uncommitted changes or a detached HEAD, so not updated | Usually another session at work. Mention it; do not commit or stash someone else's changes. |
 | `conflict` | Local commits conflict with GitHub; the rebase was aborted, the clone is as it was | Resolve it when working in that repository: `git pull --rebase`, fix, continue, push. |
 | `branch` | Not on the default branch, or the branch has no upstream | A branch deleted on GitHub was probably merged: offer to switch back to the default branch. A branch never pushed holds work only on this machine: push it or ask. |
-| `blocked` | A folder has the repository's name but is not its clone | Ask the user what it is. It probably belongs in `_local/`. |
+| `blocked` | A folder has the repository's name but is not its clone, or is a link to a clone outside the workspace | For a link, remove the link (only the link) and sync again to get a clone of its own. For a folder, ask the user what it is; it probably belongs in `_local/`. |
 | `orphan` | A folder is not an active repository on GitHub | Tell the user; the repository was archived, renamed or deleted. Never delete it yourself. |
 | `kept` | `AGENTS.md`, `CLAUDE.md` or `.ignore` was not written by the script | Show the user the difference and let them choose. |
 | `failed` | Clone or fetch failed | Show the reason. A permission error usually means SSH does not reach GitHub as `cinmay`. |

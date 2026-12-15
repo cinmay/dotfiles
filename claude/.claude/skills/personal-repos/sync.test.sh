@@ -19,6 +19,8 @@ setup() {
     TEST_DIR="$(mktemp -d)"
     export HOME="$TEST_DIR/home" WORKSPACE="$TEST_DIR/home/personal" REPO_LIST="$TEST_DIR/repos.json"
     export GIT_CONFIG_GLOBAL="$TEST_DIR/gitconfig"
+    # Not the real dotfiles this script lives in; tests that need one clone it here.
+    export DOTFILES="$TEST_DIR/no-dotfiles"
     git config --global init.defaultBranch main
     git config --global advice.detachedHead false
     mkdir -p "$HOME"
@@ -197,14 +199,15 @@ conflicting_commit_is_reported_and_left_as_it_was() {
     assert_equal 1 "$EXIT_CODE"
 }
 
-# Given a clone of the repository that already lives in the home folder.
+# Given the dotfiles clone that stow uses, outside the home folder's top level.
 # When the workspace is synced.
 # Then the workspace links to that clone instead of cloning it again.
-clone_in_home_folder_is_linked() {
+dotfiles_clone_in_use_is_linked() {
     # Given
-    local expected="$HOME/dotfiles"
+    local expected="$HOME/Documents/dotfiles"
     github_repo dotfiles
     git clone --quiet "$TEST_DIR/github/dotfiles.git" "$expected"
+    export DOTFILES="$expected"
 
     # When
     run_sync
@@ -212,6 +215,44 @@ clone_in_home_folder_is_linked() {
     # Then
     assert_equal "$expected" "$(readlink "$WORKSPACE/dotfiles")"
     assert_output_has '^linked +dotfiles'
+}
+
+# Given the user's own clone of a repository in their home folder.
+# When the workspace is synced.
+# Then the workspace gets a clone of its own, so agents never work in the user's clone.
+users_own_clone_is_not_linked() {
+    # Given
+    local expected_clone="$WORKSPACE/notes"
+    github_repo notes
+    git clone --quiet "$TEST_DIR/github/notes.git" "$HOME/notes"
+
+    # When
+    run_sync
+
+    # Then
+    [ ! -L "$expected_clone" ] || { echo "    $expected_clone is a link"; return 1; }
+    [ -d "$expected_clone/.git" ] || { echo "    $expected_clone is not a clone"; return 1; }
+}
+
+# Given a link in the workspace to the user's own clone elsewhere.
+# When the workspace is synced.
+# Then it is reported, and the user's clone is not updated.
+link_to_users_own_clone_is_blocked() {
+    # Given
+    local expected_head
+    github_repo notes
+    git clone --quiet "$TEST_DIR/github/notes.git" "$HOME/Documents/notes"
+    expected_head="$(git -C "$HOME/Documents/notes" rev-parse HEAD)"
+    mkdir -p "$WORKSPACE"
+    ln -s "$HOME/Documents/notes" "$WORKSPACE/notes"
+    push_from_elsewhere notes other.md "elsewhere"
+
+    # When
+    run_sync
+
+    # Then
+    assert_equal "$expected_head" "$(git -C "$HOME/Documents/notes" rev-parse HEAD)"
+    assert_output_has '^blocked +notes'
 }
 
 # Given a folder in the workspace with a repository's name that is not its clone.
