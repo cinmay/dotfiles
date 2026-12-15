@@ -1,0 +1,108 @@
+---
+name: mortimer-ci
+description: Work with mortimer-ci, the CI on mortimer that builds Gerhard's repos. Use after pushing to a repo that has a .ci/ folder (follow or wait for the build, read why it failed, queue a rebuild), when a pull request shows the mortimer-ci check, before merging, and when adding or changing a repo's CI (.ci/Containerfile or .ci/check), which you try locally with this skill's try script before pushing.
+---
+
+# mortimer-ci
+
+mortimer-ci is the CI on mortimer, the household's server. Its why: **every agent gets fast
+feedback it can trust on the code it pushes.** Every push to any branch of one of Gerhard's GitHub
+repos that has a `.ci/` folder is built, and so are the repos on mortimer's own git server that its
+config lists. The result shows on GitHub as the commit status `mortimer-ci`, so pull requests show
+it as a check.
+
+A build ends in one of three results:
+
+- **passed**: the check said yes.
+- **failed**: the check said no. Your code, or the check, needs fixing. Read the log's end.
+- **error**: CI itself broke (a fetch failed, the image did not build for CI's reasons, mortimer
+  restarted). Not your code's fault: queue the commit again, and tell Gerhard if it repeats.
+
+## After a push
+
+```sh
+ssh mortimer-agent mortimer-ci watch <repo> "$(git rev-parse HEAD)"   # the log live, then the result
+ssh mortimer-agent mortimer-ci wait <repo> "$(git rev-parse HEAD)"    # only the result
+```
+
+Both wait up to three minutes for the build to be queued, and exit 0 for passed, 1 for failed, 3
+for error. The repo's name is its GitHub name in lower case. Other commands, over the same SSH:
+
+- `builds <repo>`: its builds, newest first. `show <id>`, `log <id>`, `watch <id>`, `wait <id>`.
+- `queue <repo> <commit>`: build a full commit hash again. Only commits on one of the repo's
+  branches are built.
+- `status`: CI's own health in one line.
+- Options go after the command: `mortimer-ci show --json 42`.
+- `ssh mortimer-agent mortimer-ci mcp` serves the same as MCP tools (`builds`, `show`, `log`,
+  `wait` by ID or by repo and commit, `queue`).
+
+Without `mortimer-agent` in `~/.ssh/config`, read the result on GitHub instead:
+`gh api "repos/{owner}/{repo}/commits/<sha>/status"` (the `mortimer-ci` entry; its description
+names the build, as in `failed: mortimer-ci log 42`).
+
+**Merge only when `mortimer-ci` is green** on the exact commit that merges. Use the repo's own
+merge script if it has one (aramam's `scripts/merge.sh`). A red build stops the line: fix it first.
+
+## Adding CI to a repo
+
+A push of a commit with `.ci/Containerfile` is enough: CI finds the repo within seconds and serves
+it from then on. Nothing on mortimer changes. Keyboard firmware (keyboard_firmware, zmk-config)
+stays on GitHub Actions, and Regncon's repos have their own CI.
+
+1. **Use the repo's own check command.** CI runs the same command an agent runs locally (often
+   `./check`); if the repo has none, add one first. The Containerfile only prepares the tools.
+2. **Write `.ci/Containerfile`,** in this shape:
+
+   ```dockerfile
+   # <repo>'s check on mortimer-ci: <command>, in Arch from Omarchy's mirror so the tools match
+   # the laptops. -Syuu, not -Syu: the archlinux image is often newer than the mirror, and only
+   # -uu brings it back to the mirror's versions.
+   FROM docker.io/library/archlinux:latest
+   RUN echo 'Server = https://stable-mirror.omarchy.org/$repo/os/$arch' > /etc/pacman.d/mirrorlist \
+    && pacman -Syuu --noconfirm --needed --disable-download-timeout <packages> \
+    && pacman -Scc --noconfirm
+   # Go: never download another toolchain than the mirror's.
+   ENV GOTOOLCHAIN=local
+   WORKDIR /src
+   # Dependency manifests first, so dependencies are cached until they change.
+   COPY go.mod go.sum ./
+   RUN go mod download
+   COPY . .
+   CMD ["./check"]
+   ```
+
+   Each step is cached until it or a step before it changes, so put what changes least first:
+   packages, then dependencies, then the code. Compiled code is not cached between builds.
+3. **Try it before pushing:** `~/.claude/skills/mortimer-ci/try` from inside the repo builds and
+   runs the check the way CI does. Fix what fails there; each round on CI costs a push.
+4. **Point the repo's AGENTS.md here** in one line where it describes its checks, and remove a
+   GitHub workflow that ran the same checks. If a merge script waited on that workflow, make it
+   wait on the `mortimer-ci` status instead.
+
+### CI's copy is not a checkout
+
+Every first run in the rollout failed on one of these. `try` reproduces them.
+
+- **No `.git` folder.** CI builds from the commit's files alone. `git rev-parse --show-toplevel`
+  and `git ls-files` fail; use `cd "$(dirname "$0")"` and plain file lists.
+- **No home configuration.** Nothing is stowed, nothing is logged in. A test must load the code
+  under test from the repo, not from `~/.config` (dotfiles' Neovim tests did, and passed on the
+  laptop while testing the stowed copy).
+- **Only the image's tools.** A script that checks for `gh`, `rg` or `jq` needs them installed,
+  even when the tests never call them.
+- **No secrets.** The check never gets a token or key. It reaches the internet, but not the home
+  network or mortimer's services.
+- **Limits:** 30 minutes and 50 MiB of log; then the build fails.
+
+### A check that runs Podman itself
+
+Instead of a Containerfile, an executable `.ci/check` runs directly on mortimer, where it can start
+containers. It is allowed only for repos that mortimer-ci's config lists with `"check": "direct"`,
+which Gerhard sets (D-018; D-023 plans a separate runner so repos can choose this themselves). A
+repo has one of the two files, never both. `try` runs it with an empty home folder.
+
+## More
+
+mortimer-ci's code and decisions: `git@mortimer.lan:repos/mortimer-ci.git` (`AGENTS.md`,
+`docs/decisions/`). Deploying it goes through the mortimerconfig session; agents never change
+mortimer.

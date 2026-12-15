@@ -1,0 +1,50 @@
+#!/usr/bin/env bash
+# Runs this repo's mortimer-ci check on this machine the way CI runs it, before you push. CI builds
+# from the commit's files alone: no .git folder, no stowed config, no tools but the image's. This
+# does the same from the working tree's files (tracked and new, not ignored), so the check meets
+# those traps here first. See SKILL.md next to this file.
+#
+#   try            from anywhere inside the repo
+#   try --keep     keep the copy afterwards and say where it is
+#
+# Still different from CI: it runs as you, not as ci-build; the home network is not blocked; there
+# is no time or log limit; and a direct check (.ci/check) gets an empty home folder.
+set -euo pipefail
+
+keep=false
+[[ "${1:-}" == --keep ]] && keep=true
+root=$(git rev-parse --show-toplevel)
+repo=$(basename "$root" | tr '[:upper:]' '[:lower:]')
+copy=$(mktemp -d "${TMPDIR:-/tmp}/ci-try-$repo.XXXXXX")
+if $keep; then
+    echo "try: the copy is in $copy"
+else
+    trap 'rm -rf "$copy"' EXIT
+fi
+
+# The files a commit of everything would hold: tracked and new, not ignored, and not deleted.
+git -C "$root" ls-files -z --cached --others --exclude-standard --deduplicate |
+    (cd "$root" && while IFS= read -r -d '' file; do
+        [[ -e "$file" || -L "$file" ]] && printf '%s\0' "$file"
+    done) |
+    (cd "$root" && tar --null --files-from=- --create --file=-) |
+    tar --extract --file=- --directory="$copy"
+
+if [[ -f "$copy/.ci/Containerfile" && -e "$copy/.ci/check" ]]; then
+    echo "try: .ci/ has both Containerfile and check; CI refuses that too. Keep one." >&2
+    exit 2
+elif [[ -f "$copy/.ci/Containerfile" ]]; then
+    image="localhost/ci-try/$repo"
+    podman build --tag "$image" --file "$copy/.ci/Containerfile" "$copy"
+    podman run --rm "$image"
+elif [[ -e "$copy/.ci/check" ]]; then
+    # mortimer-ci runs a direct check only if its config allows the repo (D-018).
+    home="$copy.home"
+    mkdir "$home"
+    $keep || trap 'rm -rf "$copy" "$home"' EXIT
+    cd "$copy"
+    HOME="$home" ./.ci/check
+else
+    echo "try: no .ci/Containerfile or .ci/check, so CI does not build this repo." >&2
+    exit 2
+fi
