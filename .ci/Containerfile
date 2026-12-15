@@ -1,0 +1,22 @@
+# dotfiles' check on mortimer-ci, the CI on mortimer: ./check, in Arch from Omarchy's mirror so
+# Neovim and the tools match the laptops. -Syuu, not -Syu: the archlinux image is often newer than
+# the mirror, and only -uu brings it back to the mirror's versions.
+FROM docker.io/library/archlinux:latest
+RUN echo 'Server = https://stable-mirror.omarchy.org/$repo/os/$arch' > /etc/pacman.d/mirrorlist \
+ && pacman -Syuu --noconfirm --needed --disable-download-timeout neovim git jq python github-cli ripgrep \
+ && pacman -Scc --noconfirm
+
+# The Neovim tests load these plugins from Neovim's plugin folder, at the commits lazy.nvim pins on
+# the laptops. Fetched again only when lazy-lock.json changes.
+COPY omarchy/.config/nvim/lazy-lock.json /tmp/lazy-lock.json
+RUN set -e; for plugin in nvim-lua/plenary.nvim nvim-telescope/telescope.nvim ThePrimeagen/harpoon; do \
+      name=${plugin#*/}; dir=/root/.local/share/nvim/lazy/$name; \
+      commit=$(jq -r --arg name "$name" '.[$name].commit' /tmp/lazy-lock.json); \
+      git init --quiet "$dir"; \
+      git -C "$dir" fetch --quiet --depth 1 "https://github.com/$plugin.git" "$commit"; \
+      git -C "$dir" -c advice.detachedHead=false checkout --quiet FETCH_HEAD; \
+    done
+
+WORKDIR /src
+COPY . .
+CMD ["./check"]
