@@ -92,9 +92,12 @@ Every first run in the rollout failed on one of these. `try` reproduces them.
   laptop while testing the stowed copy).
 - **Only the image's tools.** A script that checks for `gh`, `rg` or `jq` needs them installed,
   even when the tests never call them.
-- **Only the repo's files.** A test that needs something from outside the repo, such as a file
-  from an installed game (beamNG's tests load BeamNG's `mathlib.lua`), cannot pass in CI. Do not
-  copy someone else's files into the repo to fix that; ask Gerhard.
+- **Only the repo's files, and resources.** A test that needs licensed files the repo may not
+  hold, such as a game's own code, reads them from `/resources`: mortimer's copy, mounted
+  read-only in every check (mortimer-ci D-025). beamNG's Containerfile sets
+  `ENV BEAMNG_GAME_DIR=/resources/beamng`. Never commit such files; a new resource is copied to
+  mortimer by Gerhard, so ask him. To `try` such a check, set `CI_RESOURCES` to a folder laid out
+  the same way. Never a secret in a resource: every check reads them all.
 - **No secrets.** The check never gets a token or key. It reaches the internet, but not the home
   network or mortimer's services.
 - **Limits:** 30 minutes and 50 MiB of log; then the build fails.
