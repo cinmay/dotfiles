@@ -7,6 +7,10 @@
 #   try            from anywhere inside the repo
 #   try --keep     keep the copy afterwards and say where it is
 #
+# A check that uses resources (licensed files CI has but the repo may not hold, D-025) needs
+# CI_RESOURCES: a folder laid out as on mortimer, such as <dir>/beamng/lua/common/. It is mounted
+# read-only at /resources, as in CI.
+#
 # Still different from CI: it runs as you, not as ci-build; the home network is not blocked; there
 # is no time or log limit; and a direct check (.ci/check) gets an empty home folder.
 set -euo pipefail
@@ -36,7 +40,9 @@ if [[ -f "$copy/.ci/Containerfile" && -e "$copy/.ci/check" ]]; then
 elif [[ -f "$copy/.ci/Containerfile" ]]; then
     image="localhost/ci-try/$repo"
     podman build --tag "$image" --file "$copy/.ci/Containerfile" "$copy"
-    podman run --rm "$image"
+    run=(podman run --rm)
+    [[ -n "${CI_RESOURCES:-}" ]] && run+=(--volume "$(realpath "$CI_RESOURCES"):/resources:ro")
+    "${run[@]}" "$image"
 elif [[ -e "$copy/.ci/check" ]]; then
     # mortimer-ci runs a direct check only if its config allows the repo (D-018).
     home="$copy.home"
