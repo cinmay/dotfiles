@@ -94,7 +94,7 @@ test_case() {
 # Then it is cloned, and commits in it use the personal identity.
 missing_repository_is_cloned_with_personal_identity() {
     # Given
-    local expected_email="633842+cinmay@users.noreply.github.com"
+    local expected_email="cinmay05@gmail.com"
     github_repo notes
 
     # When
