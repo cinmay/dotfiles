@@ -104,6 +104,18 @@ Every first run in the rollout failed on one of these. `try` reproduces them.
 - **No private dependencies.** A check cannot fetch another private repo (a Go module from a
   private cinmay repo, say): it gets no token, and CI's tokens each reach one repo only. A repo
   that depends on one needs Gerhard's call first: make the dependency public, or vendor it.
+- **Root.** The check runs as root inside its container, and root may write anywhere, so a test
+  that a folder cannot be written fails. Run it as a user, as nadatanu's Containerfile does:
+  `RUN useradd --create-home checker && install -d -o checker /src`, `USER checker`, and
+  `COPY --chown=checker . .`.
+- **No display and no GPU.** Tests that open a window or draw need `xvfb-run --auto-servernum`
+  (packages `xorg-server-xvfb xorg-xauth mesa`), and OpenGL is Mesa's software renderer. Pictures
+  compared with references must be drawn by that renderer on the laptops too
+  (`LIBGL_ALWAYS_SOFTWARE=1` for those tests; nadatanu's D-071): each GPU rounds edges its own way,
+  while the software renderer drew the same pixels on the laptop and on mortimer.
+- **4 GB of memory for all builds together.** Builds run two at a time. A C++ compile can take
+  1 GB, so one compiler per core gets killed ("Killed signal terminated program cc1plus"): limit
+  them, as with `ENV CMAKE_BUILD_PARALLEL_LEVEL=2` or `make -j2`. `try` sets the same ceiling.
 - **No secrets.** The check never gets a token or key. It reaches the internet, but not the home
   network or mortimer's services.
 - **Limits:** 30 minutes and 50 MiB of log; then the build fails.
