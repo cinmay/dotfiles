@@ -11,6 +11,9 @@
 # CI_RESOURCES: a folder laid out as on mortimer, such as <dir>/beamng/lua/common/. It is mounted
 # read-only at /resources, as in CI.
 #
+# Memory is capped at 4 GB, as on mortimer, where that is shared by the two builds that may run
+# at once.
+#
 # Still different from CI: it runs as you, not as ci-build; the home network is not blocked; there
 # is no time or log limit; and a direct check (.ci/check) gets an empty home folder.
 set -euo pipefail
@@ -39,8 +42,8 @@ if [[ -f "$copy/.ci/Containerfile" && -e "$copy/.ci/check" ]]; then
     exit 2
 elif [[ -f "$copy/.ci/Containerfile" ]]; then
     image="localhost/ci-try/$repo"
-    podman build --tag "$image" --file "$copy/.ci/Containerfile" "$copy"
-    run=(podman run --rm)
+    podman build --memory 4g --tag "$image" --file "$copy/.ci/Containerfile" "$copy"
+    run=(podman run --rm --memory 4g)
     [[ -n "${CI_RESOURCES:-}" ]] && run+=(--volume "$(realpath "$CI_RESOURCES"):/resources:ro")
     "${run[@]}" "$image"
 elif [[ -e "$copy/.ci/check" ]]; then
