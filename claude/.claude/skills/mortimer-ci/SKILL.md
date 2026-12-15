@@ -101,6 +101,9 @@ Every first run in the rollout failed on one of these. `try` reproduces them.
   `ssh mortimer-agent mortimer-ci resources` lists them. To `try` such a check, set
   `CI_RESOURCES` to a folder laid out the same way. Never a secret in a resource: every check
   reads them all.
+- **No private dependencies.** A check cannot fetch another private repo (a Go module from a
+  private cinmay repo, say): it gets no token, and CI's tokens each reach one repo only. A repo
+  that depends on one needs Gerhard's call first: make the dependency public, or vendor it.
 - **No secrets.** The check never gets a token or key. It reaches the internet, but not the home
   network or mortimer's services.
 - **Limits:** 30 minutes and 50 MiB of log; then the build fails.
