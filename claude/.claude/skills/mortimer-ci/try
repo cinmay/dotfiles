@@ -47,7 +47,7 @@ elif [[ -f "$copy/.ci/Containerfile" ]]; then
     [[ -n "${CI_RESOURCES:-}" ]] && run+=(--volume "$(realpath "$CI_RESOURCES"):/resources:ro")
     "${run[@]}" "$image"
 elif [[ -e "$copy/.ci/check" ]]; then
-    # mortimer-ci runs a direct check only if its config allows the repo (D-018).
+    # On mortimer, a direct check runs on mortimer-ci's direct runner, as a user of its own (D-023).
     home="$copy.home"
     mkdir "$home"
     $keep || trap 'rm -rf "$copy" "$home"' EXIT
