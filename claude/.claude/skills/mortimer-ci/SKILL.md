@@ -122,10 +122,13 @@ Every first run in the rollout failed on one of these. `try` reproduces them.
 
 ### A check that runs Podman itself
 
-Instead of a Containerfile, an executable `.ci/check` runs directly on mortimer, where it can start
-containers. It is allowed only for repos that mortimer-ci's config lists with `"check": "direct"`,
-which Gerhard sets (D-018; D-023 plans a separate runner so repos can choose this themselves). A
-repo has one of the two files, never both. `try` runs it with an empty home folder.
+Instead of a Containerfile, an executable `.ci/check` runs directly on mortimer, outside a
+container, where it can start containers itself (mortimer-ci D-018, D-023). Choosing it needs nothing
+on mortimer: CI runs it on its direct runner, as a user of its own (`ci-direct`), with the same
+firewall and 1 GB of memory. It runs with mortimer's tools (bash, tar, podman) instead of an image
+of its own, and every direct check shares that user, so use it only for a check that must start
+containers itself, as homeassistant-config's does. A repo has one of the two files, never both.
+`try` runs it with an empty home folder.
 
 ## More
 
