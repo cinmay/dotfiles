@@ -42,7 +42,18 @@ if [[ -f "$copy/.ci/Containerfile" && -e "$copy/.ci/check" ]]; then
     exit 2
 elif [[ -f "$copy/.ci/Containerfile" ]]; then
     image="localhost/ci-try/$repo"
-    podman build --memory 4g --tag "$image" --file "$copy/.ci/Containerfile" "$copy"
+    # As on CI: pacman's packages kept between builds (mortimer-ci's D-028; they belong to the
+    # container's users, so empty the folder with `podman unshare rm -rf <folder>`), and the
+    # package step run again exactly when Omarchy's mirror moves (D-029).
+    packages="${XDG_CACHE_HOME:-$HOME/.cache}/mortimer-ci/packages"
+    mkdir -p "$packages"
+    build=(podman build --memory 4g --volume "$packages:/var/cache/pacman/pkg")
+    if lastupdate=$(curl -fsS --max-time 10 https://stable-mirror.omarchy.org/lastupdate | tr -d '[:space:]'); then
+        build+=(--build-arg "MIRROR_LASTUPDATE=$lastupdate")
+    else
+        echo "try: could not read when Omarchy's mirror last moved, so the package step runs again" >&2
+    fi
+    "${build[@]}" --tag "$image" --file "$copy/.ci/Containerfile" "$copy"
     run=(podman run --rm --memory 4g)
     [[ -n "${CI_RESOURCES:-}" ]] && run+=(--volume "$(realpath "$CI_RESOURCES"):/resources:ro")
     "${run[@]}" "$image"

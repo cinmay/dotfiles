@@ -60,9 +60,10 @@ stays on GitHub Actions, and Regncon's repos have their own CI.
    # the laptops. -Syuu, not -Syu: the archlinux image is often newer than the mirror, and only
    # -uu brings it back to the mirror's versions.
    FROM docker.io/library/archlinux:latest
+   # When the mirror last moved, passed by CI: the packages are installed again when it changes.
+   ARG MIRROR_LASTUPDATE
    RUN echo 'Server = https://stable-mirror.omarchy.org/$repo/os/$arch' > /etc/pacman.d/mirrorlist \
-    && pacman -Syuu --noconfirm --needed --disable-download-timeout <packages> \
-    && pacman -Scc --noconfirm
+    && pacman -Syuu --noconfirm --needed --disable-download-timeout <packages>
    # Go: never download another toolchain than the mirror's.
    ENV GOTOOLCHAIN=local
    WORKDIR /src
@@ -74,7 +75,11 @@ stays on GitHub Actions, and Regncon's repos have their own CI.
    ```
 
    Each step is cached until it or a step before it changes, so put what changes least first:
-   packages, then dependencies, then the code. Compiled code is not cached between builds.
+   packages, then dependencies, then the code. The package step also runs again whenever
+   Omarchy's mirror moves: CI passes its `lastupdate` as `MIRROR_LASTUPDATE` (D-029). Its
+   downloads are kept outside the image (D-028), so do not end it with `pacman -Scc`, which
+   would empty that shared folder. Compiled code is never cached, between builds or in an image
+   step: every build compiles from scratch (D-027).
 3. **Try it before pushing:** `~/.claude/skills/mortimer-ci/try` from inside the repo builds and
    runs the check the way CI does. Fix what fails there; each round on CI costs a push.
 4. **Point the repo's AGENTS.md here** in one line where it describes its checks, and remove a
