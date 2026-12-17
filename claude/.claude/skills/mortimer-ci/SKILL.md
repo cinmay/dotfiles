@@ -31,10 +31,13 @@ for error. The repo's name is its GitHub name in lower case. Other commands, ove
 - `builds <repo>`: its builds, newest first. `show <id>`, `log <id>`, `watch <id>`, `wait <id>`.
 - `queue <repo> <commit>`: build a full commit hash again. Only commits on one of the repo's
   branches are built.
+- `artifacts <id>`: what the check left in `/artifacts`, such as a failed test's picture; kept
+  seven days. `get <id> <path>` prints one to stdout:
+  `ssh mortimer-agent mortimer-ci get 42 visuals/diff.png > diff.png`.
 - `status`: CI's own health in one line.
 - Options go after the command: `mortimer-ci show --json 42`.
 - `ssh mortimer-agent mortimer-ci mcp` serves the same as MCP tools (`builds`, `show`, `log`,
-  `wait` by ID or by repo and commit, `queue`).
+  `wait` by ID or by repo and commit, `queue`, `artifacts`).
 
 Without `mortimer-agent` in `~/.ssh/config`, read the result on GitHub instead:
 `gh api "repos/{owner}/{repo}/commits/<sha>/status"` (the `mortimer-ci` entry; its description
@@ -80,6 +83,9 @@ stays on GitHub Actions, and Regncon's repos have their own CI.
    downloads are kept outside the image (D-028), so do not end it with `pacman -Scc`, which
    would empty that shared folder. Compiled code is never cached, between builds or in an image
    step: every build compiles from scratch (D-027).
+   **Leave what explains a failure in `/artifacts`:** an empty folder every check gets, kept with
+   the build whatever its result (mortimer-ci's D-031). A failed picture test's actual picture, a
+   report, a built file an agent wants. At most 3 GB a build.
 3. **Try it before pushing:** `~/.claude/skills/mortimer-ci/try` from inside the repo builds and
    runs the check the way CI does. Fix what fails there; each round on CI costs a push.
 4. **Point the repo's AGENTS.md here** in one line where it describes its checks, and remove a

@@ -54,9 +54,20 @@ elif [[ -f "$copy/.ci/Containerfile" ]]; then
         echo "try: could not read when Omarchy's mirror last moved, so the package step runs again" >&2
     fi
     "${build[@]}" --tag "$image" --file "$copy/.ci/Containerfile" "$copy"
-    run=(podman run --rm --memory 5g --memory-swap 5g)
+    # /artifacts as on CI (mortimer-ci's D-031): a fresh folder, writable by the image's user.
+    artifacts="${TMPDIR:-/tmp}/ci-try-$repo-artifacts"
+    [[ -e "$artifacts" ]] && podman unshare rm -rf "$artifacts"
+    mkdir "$artifacts"
+    run=(podman run --rm --memory 5g --memory-swap 5g --volume "$artifacts:/artifacts:U")
     [[ -n "${CI_RESOURCES:-}" ]] && run+=(--volume "$(realpath "$CI_RESOURCES"):/resources:ro")
-    "${run[@]}" "$image"
+    status=0
+    "${run[@]}" "$image" || status=$?
+    # Give the files back to you; the check's users owned them.
+    podman unshare chown -R -h 0:0 "$artifacts"
+    if [[ -n "$(ls -A "$artifacts")" ]]; then
+        echo "try: the check left artifacts in $artifacts"
+    fi
+    exit "$status"
 elif [[ -e "$copy/.ci/check" ]]; then
     # On mortimer, a direct check runs on mortimer-ci's direct runner, as a user of its own (D-023).
     home="$copy.home"
