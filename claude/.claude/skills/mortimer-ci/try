@@ -11,8 +11,8 @@
 # CI_RESOURCES: a folder laid out as on mortimer, such as <dir>/beamng/lua/common/. It is mounted
 # read-only at /resources, as in CI.
 #
-# Memory is capped at 4 GB, as on mortimer, where that is shared by the two builds that may run
-# at once.
+# Memory is capped at 5 GB with no swap, as on mortimer, where that is shared by the two builds
+# that may run at once (mortimer-ci's D-030).
 #
 # Still different from CI: it runs as you, not as ci-build; the home network is not blocked; there
 # is no time or log limit; and a direct check (.ci/check) gets an empty home folder.
@@ -47,14 +47,14 @@ elif [[ -f "$copy/.ci/Containerfile" ]]; then
     # package step run again exactly when Omarchy's mirror moves (D-029).
     packages="${XDG_CACHE_HOME:-$HOME/.cache}/mortimer-ci/packages"
     mkdir -p "$packages"
-    build=(podman build --memory 4g --volume "$packages:/var/cache/pacman/pkg")
+    build=(podman build --memory 5g --memory-swap 5g --volume "$packages:/var/cache/pacman/pkg")
     if lastupdate=$(curl -fsS --max-time 10 https://stable-mirror.omarchy.org/lastupdate | tr -d '[:space:]'); then
         build+=(--build-arg "MIRROR_LASTUPDATE=$lastupdate")
     else
         echo "try: could not read when Omarchy's mirror last moved, so the package step runs again" >&2
     fi
     "${build[@]}" --tag "$image" --file "$copy/.ci/Containerfile" "$copy"
-    run=(podman run --rm --memory 4g)
+    run=(podman run --rm --memory 5g --memory-swap 5g)
     [[ -n "${CI_RESOURCES:-}" ]] && run+=(--volume "$(realpath "$CI_RESOURCES"):/resources:ro")
     "${run[@]}" "$image"
 elif [[ -e "$copy/.ci/check" ]]; then

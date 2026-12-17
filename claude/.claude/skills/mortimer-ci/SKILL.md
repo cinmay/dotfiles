@@ -118,9 +118,11 @@ Every first run in the rollout failed on one of these. `try` reproduces them.
   compared with references must be drawn by that renderer on the laptops too
   (`LIBGL_ALWAYS_SOFTWARE=1` for those tests; nadatanu's D-071): each GPU rounds edges its own way,
   while the software renderer drew the same pixels on the laptop and on mortimer.
-- **4 GB of memory for all builds together.** Builds run two at a time. A C++ compile can take
-  1 GB, so one compiler per core gets killed ("Killed signal terminated program cc1plus"): limit
-  them, as with `ENV CMAKE_BUILD_PARALLEL_LEVEL=2` or `make -j2`. `try` sets the same ceiling.
+- **5 GB of memory for all builds together, and no swap.** Builds run two at a time, and the
+  household comes first: when memory runs out, a build's processes are killed first, and the build
+  ends in error ("the check ran out of memory"), not failed. A C++ compile can take 1 GB, so set
+  the number of compilers from measured memory, never one per core: nadatanu's check peaks at
+  3.4 GB with `ENV CMAKE_BUILD_PARALLEL_LEVEL=4` (`make -j4` alike). `try` sets the same ceiling.
 - **No secrets.** The check never gets a token or key. It reaches the internet, but not the home
   network or mortimer's services.
 - **Limits:** 30 minutes and 50 MiB of log; then the build fails.
