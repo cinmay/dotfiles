@@ -60,9 +60,10 @@ stays on GitHub Actions, and Regncon's repos have their own CI.
    # the laptops. -Syuu, not -Syu: the archlinux image is often newer than the mirror, and only
    # -uu brings it back to the mirror's versions.
    FROM docker.io/library/archlinux:latest
+   # When the mirror last moved, passed by CI: the packages are installed again when it changes.
+   ARG MIRROR_LASTUPDATE
    RUN echo 'Server = https://stable-mirror.omarchy.org/$repo/os/$arch' > /etc/pacman.d/mirrorlist \
-    && pacman -Syuu --noconfirm --needed --disable-download-timeout <packages> \
-    && pacman -Scc --noconfirm
+    && pacman -Syuu --noconfirm --needed --disable-download-timeout <packages>
    # Go: never download another toolchain than the mirror's.
    ENV GOTOOLCHAIN=local
    WORKDIR /src
@@ -74,7 +75,11 @@ stays on GitHub Actions, and Regncon's repos have their own CI.
    ```
 
    Each step is cached until it or a step before it changes, so put what changes least first:
-   packages, then dependencies, then the code. Compiled code is not cached between builds.
+   packages, then dependencies, then the code. The package step also runs again whenever
+   Omarchy's mirror moves: CI passes its `lastupdate` as `MIRROR_LASTUPDATE` (D-029). Its
+   downloads are kept outside the image (D-028), so do not end it with `pacman -Scc`, which
+   would empty that shared folder. Compiled code is never cached, between builds or in an image
+   step: every build compiles from scratch (D-027).
 3. **Try it before pushing:** `~/.claude/skills/mortimer-ci/try` from inside the repo builds and
    runs the check the way CI does. Fix what fails there; each round on CI costs a push.
 4. **Point the repo's AGENTS.md here** in one line where it describes its checks, and remove a
@@ -113,9 +118,11 @@ Every first run in the rollout failed on one of these. `try` reproduces them.
   compared with references must be drawn by that renderer on the laptops too
   (`LIBGL_ALWAYS_SOFTWARE=1` for those tests; nadatanu's D-071): each GPU rounds edges its own way,
   while the software renderer drew the same pixels on the laptop and on mortimer.
-- **4 GB of memory for all builds together.** Builds run two at a time. A C++ compile can take
-  1 GB, so one compiler per core gets killed ("Killed signal terminated program cc1plus"): limit
-  them, as with `ENV CMAKE_BUILD_PARALLEL_LEVEL=2` or `make -j2`. `try` sets the same ceiling.
+- **5 GB of memory for all builds together, and no swap.** Builds run two at a time, and the
+  household comes first: when memory runs out, a build's processes are killed first, and the build
+  ends in error ("the check ran out of memory"), not failed. A C++ compile can take 1 GB, so set
+  the number of compilers from measured memory, never one per core: nadatanu's check peaks at
+  3.4 GB with `ENV CMAKE_BUILD_PARALLEL_LEVEL=4` (`make -j4` alike). `try` sets the same ceiling.
 - **No secrets.** The check never gets a token or key. It reaches the internet, but not the home
   network or mortimer's services.
 - **Limits:** 30 minutes and 50 MiB of log; then the build fails.
