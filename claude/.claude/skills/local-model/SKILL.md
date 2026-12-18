@@ -110,8 +110,9 @@ Why each mount is what it is:
   `cargo` and `rustc` launchers, and `registry/src` the crates cargo trusts without re-checking,
   so a writable one would let it plant code that runs the next time anyone uses cargo. It gets a
   private `CARGO_HOME` in its state dir instead, with the crates mounted read-only. The common
-  `.git` is read-only too, so it can't plant hooks. Mount what the task's own tools need on the
-  same rule, and check with `bwrap ... bash -c 'ls -A ~'` what it sees.
+  `.git` is read-only too, so it can't plant hooks. Its state dir and worktree are its own to
+  rewrite (pi's `models.json` included): never run anything from them outside the sandbox. Mount
+  what the task's own tools need on the same rule, and check with `bwrap ... bash -c 'ls -A ~'` what it sees.
 - **Everything it wrote runs in the sandbox, including the judging.** Building, testing and timing
   its work runs its code (and a `build.rs` or a `.cargo/config.toml` it added): do that in the
   same sandbox, with `--unshare-net` added, since the judging needs no network.
