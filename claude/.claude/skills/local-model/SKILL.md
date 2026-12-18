@@ -42,7 +42,8 @@ and `nvidia-utils` (omacom/omarchy#23619, and the README's stue-pc section).
 Use a throwaway agent dir, so the user's own pi settings stay untouched:
 
 ```sh
-agent=$(mktemp -d)
+state=$(mktemp -d)              # this run's own dir: pi's config here, its cargo home below
+agent=$state/pi-agent; mkdir -p "$agent"
 cat > "$agent/models.json" <<'JSON'
 {"providers": {"local": {
   "baseUrl": "http://127.0.0.1:11435/v1", "api": "openai-completions",
@@ -88,23 +89,40 @@ With `bash` and `edit` it can do anything you can, and it has the network. Run i
 an **allowlist**: the system read-only, the home folder an empty tmpfs, and only what it needs
 mounted back. Hiding known secrets one by one always misses one: this machine has the Claude
 login, Codex's, Omarchy's agent sign-ins and a browser profile in the home folder. `/run` (session
-sockets, the user's bus) is hidden, the environment cleared, and the key passed as a variable, so
-no file of the user's is visible. It **still has network access**, which it needs for the
-endpoint: never give it anything it could send off.
+sockets, the user's bus) is hidden and the environment cleared.
 
 ```sh
-git_dir=$(git -C "$worktree" rev-parse --path-format=absolute --git-common-dir)  # git needs it
+git_dir=$(git -C "$worktree" rev-parse --path-format=absolute --git-common-dir)
+mkdir -p "$state/cargo-home/registry"          # $state: this run's own writable dir
 bwrap --ro-bind / / --dev /dev --proc /proc --tmpfs /tmp --tmpfs /run --tmpfs "$HOME" \
-  --ro-bind "$HOME/.rustup" "$HOME/.rustup" --bind "$HOME/.cargo" "$HOME/.cargo" \
-  --ro-bind "$git_dir" "$git_dir" --bind "$worktree" "$worktree" --bind "$agent" "$agent" \
+  --ro-bind "$HOME/.rustup" "$HOME/.rustup" --ro-bind "$HOME/.cargo" "$HOME/.cargo" \
+  --bind "$state" "$state" --ro-bind "$HOME/.cargo/registry" "$state/cargo-home/registry" \
+  --ro-bind "$git_dir" "$git_dir" --bind "$worktree" "$worktree" \
   --unshare-pid --unshare-ipc --die-with-parent --chdir "$worktree" --clearenv \
   --setenv HOME "$HOME" --setenv PATH "$PATH" --setenv TERM dumb \
-  --setenv LOCAL_MODEL_KEY "$LOCAL_MODEL_KEY" \
-  pi ...
+  --setenv CARGO_HOME "$state/cargo-home" --setenv LOCAL_MODEL_KEY "$LOCAL_MODEL_KEY" \
+  pi --agent-dir "$agent" ...
 ```
 
-The cargo and rustup mounts are for Rust work (`~/.cargo` holds no credentials here); mount what
-the task's own tools need instead, and check with `bwrap ... bash -c 'ls -A ~'` what it sees.
+Why each mount is what it is:
+
+- **Nothing it can write runs outside later.** `~/.cargo` is read-only: its `bin/` holds the
+  `cargo` and `rustc` launchers, and `registry/src` the crates cargo trusts without re-checking,
+  so a writable one would let it plant code that runs the next time anyone uses cargo. It gets a
+  private `CARGO_HOME` in its state dir instead, with the crates mounted read-only. The common
+  `.git` is read-only too, so it can't plant hooks. Mount what the task's own tools need on the
+  same rule, and check with `bwrap ... bash -c 'ls -A ~'` what it sees.
+- **Everything it wrote runs in the sandbox, including the judging.** Building, testing and timing
+  its work runs its code (and a `build.rs` or a `.cargo/config.toml` it added): do that in the
+  same sandbox, with `--unshare-net` added, since the judging needs no network.
+- **Your git doesn't follow its pointer.** A worktree's `.git` is a plain file it can rewrite to
+  point at a git dir of its own, whose config can run commands (`core.fsmonitor`). When the
+  harness commits its work, use `git --git-dir=<the real worktree git dir> --work-tree=...`, and
+  refuse a worktree whose `.git` changed.
+- **It still has the network**, which it needs for the endpoint: the internet, and local services
+  too (the LAN, mortimer.lan, anything listening on localhost). Never give it anything it could
+  send off. Its key is readable inside (`env`): harmless, it only opens the local endpoint, but
+  don't pass a real secret the same way.
 
 Give each task its own git worktree on its own branch (`<topic>/NNN-<slug>`), so every attempt can
 be judged, compared and kept, and nothing it does touches the main checkout. Tell it not to commit
