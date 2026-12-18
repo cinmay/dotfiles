@@ -16,6 +16,20 @@ exploring a repository with tools, and finding things in a long context (48K tok
 is **unreliable on precise details**: wrong line numbers, and once a bug that wasn't there. So the
 work you give it needs a judge that isn't the model: tests, a benchmark, a diff you read.
 
+## Before a long run: discuss it first
+
+The first run with it (the Anáhata optimiser spike, 2026-12-18) taught the most where it was least
+prepared. Before anything runs unattended, discuss it with the user (for a spike, the kickoff
+skill's way of starting): the question it answers, what is measured and how runs are compared (more
+than one per setting), the judge, the sandbox (reviewed by an independent agent before the first
+run: it is security), and what Claude reads afterwards (verdicts and winning diffs, from a script,
+so Claude's cost doesn't grow with a long conversation).
+
+What is worth measuring next, in the user's words "every cycle counts": whether the project's
+engineering practices (AGENTS.md: KISS, YAGNI, no duplicated rules, the smallest change) in the
+brief make its changes smaller and cleaner for the same gain. The first runs went without them
+and duplicated rules.
+
 ## Is it running?
 
 ```sh
@@ -162,6 +176,12 @@ duplicated rules, and expect to rewrite what you keep.
   `RequestDeviceError ... Device(Lost)`. Run them on the Ryzen's iGPU:
   `VK_DRIVER_FILES=/usr/share/vulkan/icd.d/radeon_icd.json`, also on `git push`. The desktop
   itself renders on the iGPU already.
+- **Log the machine for the whole run,** next to pi's log: GPU temperature, power, memory and load,
+  CPU temperature, RAM and swap. Nothing was logged in the first runs. For example:
+  `nvidia-smi --query-gpu=timestamp,temperature.gpu,power.draw,memory.used,utilization.gpu
+  --format=csv -l 10 > gpu.csv &`, `vmstat -t 10 > vmstat.log &` and
+  `while sleep 10; do date +%T; sensors | grep -E 'Tctl|edge'; done > cpu-temp.log &`; stop them
+  when pi exits.
 - It runs the card at its 350 W limit while it writes: 70 °C at most, and the PSU (Seasonic
   GM-650) held, in a 10-minute test. Hours-long runs haven't been measured.
 
