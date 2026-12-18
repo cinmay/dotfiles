@@ -176,24 +176,9 @@ stow -t "$HOME" wsl
 
 #### Tidsbanken Claude plugin
 
-The `tb` plugin (Tidsbanken's skills) belongs on the work computer only, so it stays out of the shared `settings.json`. A managed-settings drop-in adds it on this machine, with auto-update on so new versions install by themselves:
+The `tb` plugin (Tidsbanken's skills) comes from the Claude organization: it is synced from claude.ai to every member's Claude Code, so nothing is installed here. `claude plugin list` shows it as `tb@synced`. Clone `Tidsbanken/tb-home` to contribute to it.
 
-```bash
-sudo mkdir -p /etc/claude-code/managed-settings.d
-sudo tee /etc/claude-code/managed-settings.d/tidsbanken.json <<'EOF'
-{
-  "extraKnownMarketplaces": {
-    "tidsbanken": {
-      "source": { "source": "github", "repo": "tidsbanken/agent-plugins" },
-      "autoUpdate": true
-    }
-  },
-  "enabledPlugins": { "tb@tidsbanken": true }
-}
-EOF
-```
-
-Claude Code on Windows has its own `%USERPROFILE%\.claude\settings.json`, outside the dotfiles; it holds the same two entries.
+Do not install the old `tb@tidsbanken` from `tidsbanken/agent-plugins`: an installed `tb` hides the synced one. Claude Code on Windows has its own `%USERPROFILE%\.claude\settings.json`, outside the dotfiles; remove any `tidsbanken` marketplace and `tb@tidsbanken` entry there.
 
 #### .NET
 
