@@ -172,7 +172,7 @@ so the desktop keeps its own scale.
 stow -t "$HOME" wsl
 ```
 
-`.claude/rules/tidsbanken-mirror.md` tells Claude Code about `~/tidsbanken-mirror`, the read-only copy of every Tidsbanken repository for searching code across repositories. It is a user-level rule, so it loads in every project next to the shared `CLAUDE.md`. Create `~/.claude` before stowing, as for the Claude Code package below.
+`~/tidsbanken-mirror` is the agents' read-only copy of every Tidsbanken repository, active ones in `repos/` and archived ones in `_Archived/`, for searching code across repositories. `.claude/rules/tidsbanken-mirror.md` tells Claude Code about it in every project, and the `tidsbanken-mirror` skill holds `sync.sh`, which builds the whole mirror on a new machine and keeps it up to date: `~/.claude/skills/tidsbanken-mirror/sync.sh` (a first run clones about 400 repositories). Create `~/.claude` before stowing, as for the Claude Code package below.
 
 #### Tidsbanken Claude plugin
 
