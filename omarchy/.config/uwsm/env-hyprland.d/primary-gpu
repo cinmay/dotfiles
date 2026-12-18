@@ -1,8 +1,9 @@
 # stue-pc: the TV is on the motherboard HDMI, so let the Ryzen's built-in AMD
-# GPU render the desktop and leave the GTX 1060's 3 GB of video memory to games.
+# GPU render the desktop and leave all 24 GB of the RTX 3090's video memory to
+# local models and games (Inkling 2 Mini alone peaks at about 23.3 GiB).
 # Left alone, Hyprland makes the NVIDIA card primary, renders every frame there
-# and copies it to the AMD GPU; a game that fills the 3 GB then starves the
-# desktop and new Ghostty windows abort without a GL context.
+# and copies it to the AMD GPU; a model or game that fills the card then starves
+# the desktop and new terminal windows abort without a GL context.
 #
 # AQ_DRM_DEVICES is colon-separated and /dev/dri/by-path names contain colons,
 # so resolve the stable PCI paths to their /dev/dri/cardN nodes. If the AMD GPU
