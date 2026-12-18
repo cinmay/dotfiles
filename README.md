@@ -124,19 +124,29 @@ ssh -o HostKeyAlias=stue-pc.lan "cinmay@$(getent ahostsv4 stue-pc.lan | awk 'NR 
 
 In Steam, add `/mnt/extraDisk/SteamLibrary` under Settings → Storage.
 
-Plug the TV into the motherboard's HDMI port, not the GTX 1060's. The desktop
+Plug the TV into the motherboard's HDMI port, not the RTX 3090's. The desktop
 then runs on the Ryzen's built-in GPU (`omarchy/.config/uwsm/env-hyprland.d/primary-gpu`)
-and games get all 3 GB of the GTX 1060. A game picks the built-in GPU unless
-told otherwise, so give each game this launch option in Steam (Properties →
-General → Launch Options):
+and local models and games get all 24 GB of the RTX 3090. A game picks the
+built-in GPU unless told otherwise, so give each game this launch option in
+Steam (Properties → General → Launch Options):
 
 ```
 SDL_VIDEO_DRIVER=x11 __NV_PRIME_RENDER_OFFLOAD=1 __VK_LAYER_NV_optimus=NVIDIA_only __GLX_VENDOR_LIBRARY_NAME=nvidia %command%
 ```
 
 `SDL_VIDEO_DRIVER=x11` sends the game window through Xwayland. On native
-Wayland the GTX 1060 (driver 580) cannot hand its frames to a compositor on the
-AMD GPU: BeamNG.drive fails with "Vulkan failed to create swapchain".
+Wayland the old GTX 1060 (driver 580) could not hand its frames to a compositor
+on the AMD GPU: BeamNG.drive failed with "Vulkan failed to create swapchain".
+Not yet retried with the RTX 3090 on the current driver.
+
+Omarchy chooses the NVIDIA driver only at install, so after swapping the card
+check that the RTX 3090 runs the current open driver (`linux-omarchy-nvidia-open`
+and `nvidia-utils`), not the 580xx legacy driver the GTX 1060 needed
+([omarchy#23619](https://github.com/omacom/omarchy/issues/23619)).
+
+The local model for agents is Inkling 2 Mini, set up with
+`omarchy models use inkling-2-mini-llamacpp-cuda`. It fills about 23 GB of the
+card and serves an OpenAI-compatible endpoint on `http://127.0.0.1:11435/v1`.
 
 #### REAPER
 
