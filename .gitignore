@@ -1,1 +1,3 @@
 omarchy/.local/state/mpd/
+# Container units `omarchy models use` generates per machine (it overwrites them).
+omarchy/.config/containers/systemd/omarchy-agent-local*
