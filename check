@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
-# The repo's checks: the tests of the repo sync script (personal-repos skill) and of the Claude
-# and Codex Neovim plugins. Run it before a push; mortimer-ci, the CI on mortimer, runs it on
+# The repo's checks: the tests of the repo sync scripts (personal-repos and tidsbanken-mirror
+# skills) and of the Claude and Codex Neovim plugins. Run it before a push; mortimer-ci, the CI
+# on mortimer, runs it on
 # every push from .ci/Containerfile. The Neovim tests load plenary, telescope and harpoon from
 # Neovim's plugin folder, where lazy.nvim installs them.
 set -euo pipefail
@@ -8,6 +9,9 @@ cd "$(dirname "$0")"
 
 echo "== personal-repos: sync.sh"
 bash claude/.claude/skills/personal-repos/sync.test.sh
+
+echo "== tidsbanken-mirror: sync.sh"
+bash wsl/.claude/skills/tidsbanken-mirror/sync.test.sh
 
 log=$(mktemp)
 trap 'rm -f "$log"' EXIT
