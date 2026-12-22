@@ -29,7 +29,7 @@ The experiments are done (2026-12-18 to 2026-12-22). What they settled:
   for VRAM (below). The Sims 4 project (`~/Documents/sims4`) uses its own bridge, not MCP, and its
   work (placements, mods) is precise: keep that on Claude.
 
-Why Qwen 4 (`~/src/moe-test/RESULTS.md` on stue-pc, 2026-12-21): three models on the same coding
+Why Qwen 4 (`RESULTS.md` in the `moe-test` repository, 2026-12-21): three models on the same coding
 tasks. It was the fastest by far, and as good as the others at moderate effort.
 
 | Model | Writing | Reading | Notes |
@@ -51,17 +51,24 @@ kickoff skill's way of starting): the question it answers, what is measured and 
 compared (more than one per setting), the judge, the sandbox (reviewed by an independent agent
 before the first run: it is security), and what Claude reads afterwards (verdicts and winning
 diffs, from a script, so Claude's cost doesn't grow with a long conversation). The 2026-12-22 real
-run is a worked example: its plan, sandbox and acceptance script are in `~/src/moe-test/real-run/`.
+run is a worked example: its plan, sandbox and acceptance script are in `real-run/` of the
+`moe-test` repository (`git@mortimer.lan:repos/moe-test.git`, cloned at `~/src/moe-test` on stue-pc).
 
 Still unmeasured, in the user's words "every cycle counts": whether the project's engineering
 practices (AGENTS.md: KISS, YAGNI, no duplicated rules, the smallest change) in the brief make its
 changes smaller and cleaner for the same gain.
 
-## Is it running?
+## Start it, use it, stop it
+
+It is **not left running** (the user, 2026-12-22): start it when a job needs it and stop it when
+the job is done. Starting is cheap, 2.7 s with the weights already in RAM (a first start after a
+boot reads 30 GB from disk first), while a running server holds the whole 3090 and RAM for its
+cache. Leave it running only while a job is going on, and stop only a server you started: check
+`/slots` first, as someone else may be using it.
 
 ```sh
-systemctl --user status qwen4-local           # not enabled: after a reboot it isn't running
-systemctl --user start qwen4-local            # a few seconds to load
+systemctl --user status qwen4-local           # not enabled: it never starts on its own
+systemctl --user start qwen4-local            # ready when /health answers 200
 systemctl --user stop qwen4-local             # frees ~23.3 GB of VRAM and the RAM its cache holds
 journalctl --user -u qwen4-local -n 50
 curl -s -H "Authorization: Bearer $(cat ~/.config/omarchy/agent-local/key)" \
@@ -141,7 +148,7 @@ system read-only, the home folder an empty tmpfs, and only what it needs mounted
 secrets one by one always misses one: this machine has the Claude login, Codex's, Omarchy's agent
 sign-ins and a browser profile in the home folder. `/run` (session sockets, the user's bus) is
 hidden, the environment cleared, and it gets **no network**: a Unix socket is its one way out, to
-the model's port. This is the real run's sandbox (`~/src/moe-test/real-run/sandbox`):
+the model's port. This is the real run's sandbox (`real-run/sandbox` in `moe-test`):
 
 ```sh
 # Outside: bridge a socket in the state dir to the model's port.
@@ -224,7 +231,7 @@ duplicated rules, and expect to rewrite what you keep.
   `RequestDeviceError ... Device(Lost)` or hang: run them on the iGPU with
   `VK_DRIVER_FILES=/usr/share/vulkan/icd.d/radeon_icd.json`, also on `git push`.
 - **Log the machine for the whole run,** next to pi's log: GPU temperature, power, memory and load,
-  CPU temperature, RAM and swap (`~/src/moe-test/monitor.sh` does it). For example:
+  CPU temperature, RAM and swap (`monitor.sh` in `moe-test` does it). For example:
   `nvidia-smi --query-gpu=timestamp,temperature.gpu,power.draw,memory.used,utilization.gpu
   --format=csv -l 10 > gpu.csv &`, `vmstat -t 10 > vmstat.log &` and
   `while sleep 10; do date +%T; sensors | grep -E 'Tctl|edge'; done > cpu-temp.log &`; stop them
