@@ -21,3 +21,6 @@ python-secretstorage
 
 # Agent workspace: SUPER + A (omarchy/.local/bin/agent.sh)
 claude-desktop
+
+# The local-model skill's sandbox for the local model's agents (claude/.claude/skills/local-model)
+bubblewrap

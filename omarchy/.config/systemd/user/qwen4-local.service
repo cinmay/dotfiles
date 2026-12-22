@@ -1,0 +1,24 @@
+# Qwen 4 (Qwen4-35B-A3B, UD-IQ4_XS) as stue-pc's local model, set up by Claude on 2026-12-22.
+# Served by our own llama.cpp build (~/src/llama.cpp, b13579; omarchy's catalogue has no Qwen 4 yet)
+# on the port and key omarchy uses for Inkling 2 Mini, so pi and the local-model skill reach it the
+# same way; don't run it and `omarchy models start` at the same time. It assumes the screen is on the
+# Radeon, so the RTX 3090 is its alone: 160k tokens of context with a 16-bit KV cache, about 23 GB.
+# stue-pc only: stow puts this file on the laptop too, where it stays unused (no build, no GPU).
+# How to build llama.cpp and fetch the weights: the README's stue-pc section. Working with the
+# model: the local-model skill. Not enabled, so it doesn't hold the GPU from login.
+# Start: systemctl --user start qwen4-local    Stop: systemctl --user stop qwen4-local
+[Unit]
+Description=Qwen 4 local model (llama.cpp, RTX 3090)
+
+[Service]
+ExecStart=%h/src/llama.cpp/build/bin/llama-server \
+    --model %h/models/qwen4-35b-a3b/UD-IQ4_XS/Qwen4-35B-A3B-UD-IQ4_XS-00001-of-00002.gguf \
+    --alias qwen4-35b-a3b --host 127.0.0.1 --port 11435 \
+    --api-key-file %h/.config/omarchy/agent-local/key \
+    --ctx-size 163840 --flash-attn on --gpu-layers 99 --fit-target 512 \
+    --parallel 1 --no-webui --jinja --metrics
+Restart=on-failure
+RestartSec=10
+
+[Install]
+WantedBy=default.target

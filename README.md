@@ -144,9 +144,29 @@ check that the RTX 3090 runs the current open driver (`linux-omarchy-nvidia-open
 and `nvidia-utils`), not the 580xx legacy driver the GTX 1060 needed
 ([omarchy#23619](https://github.com/omacom/omarchy/issues/23619)).
 
-The local model for agents is Inkling 2 Mini, set up with
-`omarchy models use inkling-2-mini-llamacpp-cuda`. It fills about 23 GB of the
-card and serves an OpenAI-compatible endpoint on `http://127.0.0.1:11435/v1`.
+The local model for agents is Qwen 4 (Qwen4-35B-A3B), chosen over Omarchy's
+Inkling 2 Mini on 2026-12-21 because it is faster and at least as good; how
+agents use it, and what it is and isn't for, is in the `local-model` skill.
+Omarchy's catalogue has no Qwen 4, so it runs in our own llama.cpp build as the
+user unit `qwen4-local` (`omarchy/.config/systemd/user/`), not enabled, on the
+port and key of Omarchy's Inkling recipe. Set Inkling up first, since that
+creates the key, then stop it: the two must never run together.
+
+```bash
+omarchy models use inkling-2-mini-llamacpp-cuda && omarchy models stop
+sudo pacman -S --needed cuda
+git clone https://github.com/ggml-org/llama.cpp ~/src/llama.cpp
+cd ~/src/llama.cpp && git checkout d6b5810cc   # b13579, the build Qwen 4 was measured on
+cmake -B build -DGGML_CUDA=ON -DCMAKE_CUDA_ARCHITECTURES=86 -DCMAKE_BUILD_TYPE=Release
+cmake --build build -j --target llama-server
+```
+
+Download the two `UD-IQ4_XS` files of `unsloth/Qwen4-35B-A3B-GGUF` (revision
+`3260a77d6f04ad2a5b227b1915b6a1d148140fad`, 30 GB) into
+`~/models/qwen4-35b-a3b/UD-IQ4_XS/`, check them against the sha256 sums Hugging
+Face lists, then `systemctl --user start qwen4-local`. It fills about 23 GB of
+the card and serves an OpenAI-compatible endpoint on `http://127.0.0.1:11435/v1`.
+Stop it before playing a game on the RTX 3090.
 
 #### REAPER
 
