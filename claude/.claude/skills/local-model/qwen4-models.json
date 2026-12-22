@@ -1,0 +1,12 @@
+{"providers": {"local": {
+  "baseUrl": "http://127.0.0.1:11435/v1", "api": "openai-completions", "apiKey": "$LOCAL_MODEL_KEY",
+  "models": [{"id": "qwen4-35b-a3b", "name": "Qwen 4 35B-A3B", "reasoning": true, "input": ["text"],
+    "cost": {"input": 0, "output": 0, "cacheRead": 0, "cacheWrite": 0},
+    "contextWindow": 163840, "maxTokens": 32768,
+    "thinkingLevelMap": {"off": "off", "minimal": null, "low": "low", "medium": null, "high": "high", "xhigh": "xhigh", "max": null},
+    "samplingParamsByThinkingLevel": {
+      "off": {"chat_template_kwargs": {"enable_thinking": false}},
+      "low": {"chat_template_kwargs": {"enable_thinking": true, "reasoning_effort": "low"}},
+      "high": {"chat_template_kwargs": {"enable_thinking": true, "reasoning_effort": "high"}},
+      "xhigh": {"chat_template_kwargs": {"enable_thinking": true, "reasoning_effort": "xhigh"}}},
+    "compat": {"supportsReasoningEffort": false, "maxTokensField": "max_tokens"}}]}}}
