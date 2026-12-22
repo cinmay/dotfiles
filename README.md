@@ -164,9 +164,10 @@ cmake --build build -j --target llama-server
 Download the two `UD-IQ4_XS` files of `unsloth/Qwen4-35B-A3B-GGUF` (revision
 `3260a77d6f04ad2a5b227b1915b6a1d148140fad`, 30 GB) into
 `~/models/qwen4-35b-a3b/UD-IQ4_XS/`, check them against the sha256 sums Hugging
-Face lists, then `systemctl --user start qwen4-local`. It fills about 23 GB of
-the card and serves an OpenAI-compatible endpoint on `http://127.0.0.1:11435/v1`.
-Stop it before playing a game on the RTX 3090.
+Face lists. `systemctl --user start qwen4-local` loads it in about 5 s; it fills
+about 23 GB of the card and serves an OpenAI-compatible endpoint on
+`http://127.0.0.1:11435/v1`. It runs only while a job needs it: start it and
+`systemctl --user stop` it deliberately, which also drops its weights from RAM.
 
 #### REAPER
 

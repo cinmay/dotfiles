@@ -60,16 +60,18 @@ changes smaller and cleaner for the same gain.
 
 ## Start it, use it, stop it
 
-It is **not left running** (the user, 2026-12-22): start it when a job needs it and stop it when
-the job is done. Starting is cheap, 2.7 s with the weights already in RAM (a first start after a
-boot reads 30 GB from disk first), while a running server holds the whole 3090 and RAM for its
-cache. Leave it running only while a job is going on, and stop only a server you started: check
-`/slots` first, as someone else may be using it.
+Starting and stopping it are both **deliberate** (the user, 2026-12-22). Nothing starts it on its
+own (the unit isn't enabled) and nothing stops it on its own. Start it when a job needs it and stop
+it when the job is done, and tell the user each time. Between jobs, none of it stays in memory: a
+running server holds the whole 3090, about 19 GB of RAM for its weights and more for its prompt
+cache, and stopping drops the weights from the page cache too (the unit's `ExecStopPost`). Starting
+is cheap: 5.4 s from disk to answering. Never stop a server you didn't start, or one in use: check
+`/slots` first.
 
 ```sh
 systemctl --user status qwen4-local           # not enabled: it never starts on its own
 systemctl --user start qwen4-local            # ready when /health answers 200
-systemctl --user stop qwen4-local             # frees ~23.3 GB of VRAM and the RAM its cache holds
+systemctl --user stop qwen4-local             # frees the VRAM, its RAM, and its weights' page cache
 journalctl --user -u qwen4-local -n 50
 curl -s -H "Authorization: Bearer $(cat ~/.config/omarchy/agent-local/key)" \
   http://127.0.0.1:11435/slots                # is_processing: is someone using it now?

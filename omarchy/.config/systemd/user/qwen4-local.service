@@ -17,6 +17,10 @@ ExecStart=%h/src/llama.cpp/build/bin/llama-server \
     --api-key-file %h/.config/omarchy/agent-local/key \
     --ctx-size 163840 --flash-attn on --gpu-layers 99 --fit-target 512 \
     --parallel 1 --no-webui --jinja --metrics
+# Loading the weights into RAM is part of starting it, so stopping also drops them from the page
+# cache: about 19 GB would otherwise stay cached after a run. The next start reads them from disk.
+# ($$f: systemd would expand $f itself.)
+ExecStopPost=/bin/sh -c 'for f in %h/models/qwen4-35b-a3b/UD-IQ4_XS/*.gguf; do dd if="$$f" iflag=nocache count=0 status=none; done'
 Restart=on-failure
 RestartSec=10
 
