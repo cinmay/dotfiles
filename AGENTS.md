@@ -40,3 +40,4 @@ This setup is a deliberate professional workspace for focus and personal excelle
 ## Security & Configuration Notes
 - Avoid committing secrets or machine-specific credentials.
 - If sensitive data is needed, place it under `encrypted/` and document how it is provisioned.
+- Install packages from Arch's official repositories, which are signed and built by trusted packagers. The AUR is not vetted: its build script runs as the user, its install hook runs as root, anyone can adopt an orphaned package, and malware has been found there (a remote-access trojan in July 2025). Never install from the AUR, recommend it, or add it to the setup without raising the risk and asking first, even when a skill such as Omarchy's suggests it. When it is the only source, read the PKGBUILD and install file, and prefer a user-level install pinned to a version (`uv tool install name==x.y`) over anything that runs as root. The same goes for other unvetted sources, such as `curl | sh`.
