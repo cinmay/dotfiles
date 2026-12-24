@@ -124,6 +124,19 @@ ssh -o HostKeyAlias=stue-pc.lan "cinmay@$(getent ahostsv4 stue-pc.lan | awk 'NR 
 
 In Steam, add `/mnt/extraDisk/SteamLibrary` under Settings → Storage.
 
+The low battery warning for mice and keyboards
+(`omarchy/.config/peripheral-battery/check.sh`, every 30 minutes) reads
+Bluetooth devices on both machines by itself. The SteelSeries Aerox 3 on its
+2.4 GHz dongle needs `rivalcfg` from the AUR. Its install hook adds a udev rule
+that lets every user read and configure SteelSeries mice; on a one-user
+desktop that is no more than the logged-in user would get anyway:
+
+```bash
+yay -S rivalcfg
+sudo udevadm trigger --subsystem-match=usb --attr-match=idVendor=1038
+rivalcfg --battery-level  # Discharging [========= ] 95 %
+```
+
 Plug the TV into the motherboard's HDMI port, not the RTX 3090's. The desktop
 then runs on the Ryzen's built-in GPU (`omarchy/.config/uwsm/env-hyprland.d/primary-gpu`)
 and local models and games get all 24 GB of the RTX 3090. A game picks the

@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # The repo's checks: the tests of the repo sync scripts (personal-repos and tidsbanken-mirror
-# skills) and of the Claude and Codex Neovim plugins. Run it before a push; mortimer-ci, the CI
+# skills), of the peripheral battery warning, and of the Claude and Codex Neovim plugins. Run it before a push; mortimer-ci, the CI
 # on mortimer, runs it on every push from .ci/Containerfile. The Neovim tests load plenary,
 # telescope and harpoon from Neovim's plugin folder, where lazy.nvim installs them.
 set -euo pipefail
@@ -11,6 +11,9 @@ bash claude/.claude/skills/personal-repos/sync.test.sh
 
 echo "== tidsbanken-mirror: sync.sh"
 bash wsl/.claude/skills/tidsbanken-mirror/sync.test.sh
+
+echo "== peripheral-battery: check.sh"
+bash omarchy/.config/peripheral-battery/check.test.sh
 
 log=$(mktemp)
 trap 'rm -f "$log"' EXIT

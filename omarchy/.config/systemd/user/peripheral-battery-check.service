@@ -1,0 +1,6 @@
+[Unit]
+Description=Warn when a wireless mouse or keyboard battery is low
+
+[Service]
+Type=oneshot
+ExecStart=%h/.config/peripheral-battery/check.sh
