@@ -10,6 +10,7 @@ If the project states its why (usually in the README), read it first. Every chan
 Keep in mind good engineering practices, such as KISS, YAGNI.
 Aim for low coupling and high cohesion and separation of concerns. If the code is changed together, it should stay together. Group code by feature, not by technical role.
 Avoid adding new dependencies without a clear benefit.
+Treat a new package as code you run: prefer the operating system's signed repositories, and ask me before installing from an unvetted source such as the AUR or `curl | sh`.
 Prefer clear names, straightforward control flow, and familiar project conventions. Explain non-obvious decisions in comments.
 
 Don't over-engineer the solution. Complexity is our enemy. Do not add accidental complexity without discussing with me first.
