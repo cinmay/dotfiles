@@ -127,12 +127,19 @@ In Steam, add `/mnt/extraDisk/SteamLibrary` under Settings → Storage.
 The low battery warning for mice and keyboards
 (`omarchy/.config/peripheral-battery/check.sh`, every 30 minutes) reads
 Bluetooth devices on both machines by itself. The SteelSeries Aerox 3 on its
-2.4 GHz dongle needs `rivalcfg` from the AUR. Its install hook adds a udev rule
-that lets every user read and configure SteelSeries mice; on a one-user
-desktop that is no more than the logged-in user would get anyway:
+2.4 GHz dongle needs `rivalcfg`, which is only on PyPI and in the AUR. Install
+it as your user, pinned to a version, so no unreviewed code runs as root and
+nothing changes until you pick a new version. Then let the logged-in user open
+the dongle with a one-line rule. rivalcfg reaches the dongle through libusb, so
+the rule is for the USB device, and its number must sort before
+`73-seat-late.rules`, which applies `uaccess`. rivalcfg still warns that its
+own udev rules are missing; that is expected.
 
 ```bash
-yay -S rivalcfg
+uv tool install rivalcfg==4.17.0
+echo 'SUBSYSTEM=="usb", ATTRS{idVendor}=="1038", ATTRS{idProduct}=="1838", TAG+="uaccess"' \
+  | sudo tee /etc/udev/rules.d/70-steelseries-aerox3.rules
+sudo udevadm control --reload
 sudo udevadm trigger --subsystem-match=usb --attr-match=idVendor=1038
 rivalcfg --battery-level  # Discharging [========= ] 95 %
 ```
